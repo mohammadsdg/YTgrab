@@ -439,6 +439,7 @@ require('./server/routes/downloads')({
   spawn, ytDlpMediaArgs, isValidYoutubeUrl, isValidVideoId, readJsonFile,
   writeJsonFile, DOWNLOAD_METADATA_FILE, makeFileToken, fs
 });
+require('./server/routes/health')({ app, fs, DOWNLOAD_DIR, STREAM_DIR, DATA_DIR, jobs, streamJobs, MAX_STREAM_CACHE_BYTES });
 require('./server/routes/diagnostics')({
   app, spawn, fs, path, DOWNLOAD_DIR, STREAM_DIR, jobs, streamJobs, MAX_STREAM_CACHE_BYTES
 });

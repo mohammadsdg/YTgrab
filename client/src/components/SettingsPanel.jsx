@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Box, Button, Paper, Stack, Switch, Typography } from '@mui/material';
 import { AutoAwesomeRounded, DarkModeRounded, GitHub, LogoutRounded, StorageRounded, UploadRounded, WallpaperRounded } from '@mui/icons-material';
 import { api } from '../utils';
+import SystemHealth from './SystemHealth';
 
 export default function SettingsPanel({ mode, setMode, performanceMode, performanceBusy, changePerformanceMode, backgroundBusy, uploadBackground, resetBackground, setAuth }) {
   const [diagnostics, setDiagnostics] = useState(null);
@@ -49,6 +50,7 @@ export default function SettingsPanel({ mode, setMode, performanceMode, performa
           <Box flex={1}><Typography fontWeight={800}>Sign out</Typography><Typography color="text.secondary" variant="body2">End this browser session.</Typography></Box>
           <Button color="error" startIcon={<LogoutRounded />} onClick={async () => { await api('/api/logout', { method: 'POST' }); setAuth(false); }}>Log out</Button>
         </Paper>
+        <SystemHealth />
         <details className="diagnostics-panel" onToggle={loadDiagnostics}>
           <summary><StorageRounded fontSize="small" /> Server diagnostics</summary>
           {diagnosticsLoading && <Typography color="text.secondary">Checking server…</Typography>}
