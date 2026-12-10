@@ -142,3 +142,56 @@ body:has(.music-player) .download-queue { bottom: 180px; }
 @media (prefers-reduced-motion: reduce) {
   .np-lyrics-timed button { transition: none; }
 }
+
+/* The playback bar belongs to the shell; only auxiliary panels float above it. */
+@media (min-width: 761px) {
+  body:has(.music-player) .app-shell { padding-bottom: 106px; }
+  .music-player.music-player { left: 200px; right: 0; bottom: 0; transform: none; width: auto; min-height: 88px; border: 0; border-top: 1px solid rgba(255,255,255,.08); border-radius: 0; background: rgba(31,31,33,.94); box-shadow: 0 -12px 35px rgba(0,0,0,.12); }
+  .music-side-panel { position: fixed; z-index: 30; right: 16px; bottom: 100px; top: 76px; width: min(390px,calc(100vw - 240px)); display: flex; flex-direction: column; overflow: hidden; color: #f4f4f2; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; background: rgba(30,30,32,.97); box-shadow: 0 15px 40px rgba(0,0,0,.25); animation: music-panel-in .2s ease-out; }
+  .music-side-title { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px 0 18px; }
+  .music-side-title .MuiIconButton-root { color: inherit; }
+  .music-side-panel .np-side { flex: 1; border: 0; border-radius: 0; background: transparent; }
+  .music-side-panel .np-tabs { display: none; }
+  .np-mobile-actions { display: none; }
+}
+@keyframes music-panel-in { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: translateX(0); } }
+.music-player .np-play,.now-playing .np-play { color: #171719; background: #f3f1ed; }
+.music-player .np-play:hover,.now-playing .np-play:hover { background: #fff; }
+.music-player .MuiIconButton-root.selected,.now-playing .MuiIconButton-root.selected { color: #e6a18b; }
+.music-player-timeline .MuiSlider-root,.np-seek .MuiSlider-root,.np-volume .MuiSlider-root { color: #e1dfdc; }
+.np-lyrics-timed button.active { text-shadow: none; }
+.np-tabs button.active,.np-queue-row.current { background: rgba(255,255,255,.09); }
+.np-backdrop { filter: none; opacity: .35; }
+.np-mobile-panel { min-height: 0; }
+@media (max-width: 760px) {
+  body:has(.music-player) .app-shell { padding-bottom: 150px; }
+  .music-player.music-player { left: 8px; right: 8px; bottom: calc(64px + env(safe-area-inset-bottom)); transform: none; width: auto; min-height: 62px; border: 1px solid rgba(255,255,255,.08); border-radius: 10px; background: rgba(40,40,42,.96); box-shadow: 0 8px 24px rgba(0,0,0,.2); }
+  .music-player-progress { left: 0; right: 0; top: auto; bottom: 0; }
+  .music-player-progress span { background: #dedbd7; }
+  .music-side-panel { display: none; }
+  .np-main { display: flex; flex-direction: column; overflow-y: auto; justify-content: center; padding: 12px 22px max(20px,env(safe-area-inset-bottom)); }
+  .np-art-column { flex: 1; justify-content: center; }
+  .np-art { width: min(76vw, 320px, 36dvh); }
+  .np-track { margin-top: 22px; }
+  .np-seek { margin-top: 16px; }
+  .np-controls { margin-top: 12px; }
+  .np-secondary { margin-top: 10px; }
+  .np-status { display: block; }
+  .np-mobile-actions { display: flex; justify-content: center; gap: 16px; margin-top: 8px; }
+  .np-mobile-actions .MuiButton-root { color: #dfdeda; }
+  .np-mobile-panel { position: absolute; z-index: 2; inset: 56px 0 0; padding: 0 12px max(12px,env(safe-area-inset-bottom)); background: #1c1c1e; }
+  .np-mobile-panel .np-side { height: 100%; border: 0; background: none; }
+  .np-mobile-panel .np-tabs::before { content: ''; }
+}
+.music-player-volume { display: flex; align-items: center; width: 110px; gap: 4px; }
+.music-player-volume .MuiSlider-root { color: #ddd; }
+.np-panel-back { display: none !important; }
+@media (max-width: 1100px) { .music-player-volume { width: 75px; } }
+@media (max-width: 760px) { .music-player-volume { display: none; } .np-panel-back { display: inline-flex !important; color: #eee !important; } .np-mobile-panel .np-side { height: calc(100% - 44px); } }
+.np-follow { background: rgba(255,255,255,.1); }
+@media (min-width: 761px) {
+  body .music-player.music-player { left: 200px; right: 0; bottom: 0; transform: none; width: auto; border-radius: 0; background: rgba(31,31,33,.96); }
+}
+@media (min-width: 761px) and (max-width: 1050px) {
+  body .music-player.music-player { left: 72px; }
+}

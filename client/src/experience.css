@@ -39,3 +39,18 @@ body { background-color: #111113; background-image: linear-gradient(rgba(17,17,1
   .music-feature-cover { width: 84px; height: 84px; flex-basis: 84px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+.music-heading .music-heading-icon { display: none !important; }
+@media (min-width: 761px) {
+  .mobile-dock.mobile-dock { top: 64px; width: 200px; height: auto; padding: 24px 12px; background: rgba(27,27,29,.92) !important; }
+  .app-shell.app-shell { padding-left: 200px; }
+}
+@media (max-width: 760px) {
+  .mobile-dock.mobile-dock { left: 0; right: 0; bottom: 0; width: 100%; height: calc(60px + env(safe-area-inset-bottom)); border-radius: 0 !important; }
+}
+@media (min-width: 761px) and (max-width: 1050px) {
+  .app-shell.app-shell { padding-left: 72px; }
+  .mobile-dock.mobile-dock { width: 72px; padding: 18px 7px; }
+  .mobile-dock.mobile-dock button { justify-content: center; padding: 0; }
+  .mobile-dock .nav-label-full { display: none; }
+  .main-content { width: calc(100% - 48px); }
+}
