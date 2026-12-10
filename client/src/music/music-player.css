@@ -195,3 +195,7 @@ body:has(.music-player) .download-queue { bottom: 180px; }
 @media (min-width: 761px) and (max-width: 1050px) {
   body .music-player.music-player { left: 72px; }
 }
+.np-queue-label { padding: 14px 18px 4px; color: #aaa9a8; font-size: 11px; font-weight: 600; }
+.np-queue-row[draggable=true] { cursor: grab; }
+.np-queue-row[draggable=true]:active { cursor: grabbing; }
+.np-header { touch-action: pan-y; }
