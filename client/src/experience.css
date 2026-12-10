@@ -54,3 +54,7 @@ body { background-color: #111113; background-image: linear-gradient(rgba(17,17,1
   .mobile-dock .nav-label-full { display: none; }
   .main-content { width: calc(100% - 48px); }
 }
+@media (min-width: 761px) {
+  body:has(.music-side-panel) .main-content { width: calc(100% - 450px); margin-left: 32px; margin-right: 418px; }
+  body:has(.music-side-panel) .video-grid { grid-template-columns: repeat(auto-fit,minmax(180px,1fr)); }
+}
