@@ -127,12 +127,14 @@ export default function MusicSection({ api, active, onDownload, onNotice }) {
     const controller = new AbortController();
     searchAbortRef.current = controller;
     const cached = searchCacheRef.current.get(value.toLowerCase());
-    if (cached) setResults(cached);
+    setResults(cached || { songs: [], artists: [], albums: [] });
+    setSearchUnavailable(false);
     setSearching(true);
     const next = { songs: [], artists: [], albums: [] };
     const attempts = await Promise.allSettled(['songs', 'artists', 'albums'].map((type) =>
       api(`/api/music/search?q=${encodeURIComponent(value)}&type=${type}`, { signal: controller.signal }).then((data) => {
         next[type] = data.items || [];
+        if (request === searchRequestRef.current) setResults({ ...next });
         return data;
       })
     ));
@@ -211,7 +213,7 @@ export default function MusicSection({ api, active, onDownload, onNotice }) {
     volume, setVolume, muted, setMuted, sleep, lyrics, lyricsLoading, lyricsOffsets,
     setLyricsOffsets, audioRef, prepare, playSong, playCollection, toggleShuffle, cycleRepeat,
     playQueue, step, moveQueue, removeQueue, addToQueue, clearUpcoming, showLyrics, seek, closePlayer,
-    setSleepTimer
+    setSleepTimer, cancelPreparation
   } = useMusicPlayback({ api, active, onNotice, onPlayed: (song) => updateLibrary((old) => ({
     ...old, recent: [song, ...old.recent.filter((item) => item.id !== song.id)].slice(0, 100)
   })) });
@@ -306,15 +308,15 @@ export default function MusicSection({ api, active, onDownload, onNotice }) {
 
     {view === 'search' && <Box className="music-block music-search-view">
       <Typography variant="h5" fontWeight={700}>Search music</Typography>
-      <TextField fullWidth value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && search()} placeholder="Songs, artists, albums" inputProps={{ dir: 'auto', 'aria-label': 'Search music' }} InputProps={{ startAdornment: <InputAdornment position="start"><SearchRounded /></InputAdornment>, endAdornment: <Button onClick={() => search()}>Search</Button> }} />
+      <TextField fullWidth value={query} onChange={(event) => { const value = event.target.value; searchAbortRef.current?.abort(); ++searchRequestRef.current; lastSearchedRef.current = ''; setSearching(false); setResults({ songs: [], artists: [], albums: [] }); setSearchUnavailable(false); setQuery(value); }} onKeyDown={(event) => event.key === 'Enter' && search()} placeholder="Songs, artists, albums" inputProps={{ dir: 'auto', 'aria-label': 'Search music' }} InputProps={{ startAdornment: <InputAdornment position="start"><SearchRounded /></InputAdornment>, endAdornment: <Button onClick={() => search()}>Search</Button> }} />
       {!query && !!recentSearches.length && <Box className="music-recent-searches"><Typography variant="subtitle2">Recent searches</Typography>{recentSearches.map((term) => <button key={term} onClick={() => search(term)}>{term}</button>)}<button className="clear" onClick={() => { setRecentSearches([]); localStorage.removeItem('ytgrab_music_searches'); }}>Clear</button></Box>}
       {searching && <Box className="music-loading"><CircularProgress size={24} /></Box>}
       {!searching && searchUnavailable && <Typography color="text.secondary" variant="body2">Some catalog results are unavailable from YouTube Music right now.</Typography>}
       <>
+        {!!results.songs.length && <><Typography variant="h6" fontWeight={700}>Songs</Typography><Box className="music-song-list">{results.songs.map((song, index) => row(song, index, results.songs))}</Box></>}
         {!!results.artists.length && <><Typography variant="h6" fontWeight={700}>Artists</Typography><Box className="music-artists">{results.artists.map((artist) => <button key={artist.id} onClick={() => openArtist(artist.id, artist.name)}><Avatar src={artist.image} /><span dir="auto">{artist.name}</span></button>)}</Box></>}
         {!!results.albums.length && <><Typography variant="h6" fontWeight={700}>Albums</Typography><Box className="music-art-grid">{results.albums.map((album) => <button key={album.id} className="music-art-card" onClick={() => openAlbum(album)}>{album.thumbnail ? <img src={album.thumbnail} alt="" /> : <Box className="music-album-placeholder"><LibraryMusicRounded /></Box>}<strong dir="auto">{album.title}</strong><span dir="auto">{album.artist}</span></button>)}</Box></>}
-        {!!results.songs.length && <><Typography variant="h6" fontWeight={700}>Songs</Typography><Box className="music-song-list">{results.songs.map((song, index) => row(song, index, results.songs))}</Box></>}
-        {!searching && !results.artists.length && !results.albums.length && !results.songs.length && <Box className="music-empty"><SearchRounded /><Typography>Search for a song or artist to get started.</Typography></Box>}
+        {!searching && !results.artists.length && !results.albums.length && !results.songs.length && <Box className="music-empty"><SearchRounded /><Typography>{query.trim() ? 'No results found. Try another search.' : 'Search for a song or artist to get started.'}</Typography></Box>}
       </>
     </Box>}
 
@@ -372,7 +374,7 @@ export default function MusicSection({ api, active, onDownload, onNotice }) {
       liked={Boolean(current && library.liked.some((item) => item.id === current.id))}
       onTimeUpdate={onAudioTimeUpdate}
       onEnded={() => step(1, true)} onPlay={onAudioPlay} onPause={onAudioPause} onWaiting={onAudioWaiting} onError={onAudioError}
-      onToggle={() => streamState === 'error' && current ? prepare(current) : setPlaying((value) => !value)} onNext={() => step(1)} onPrevious={() => step(-1)} onSeek={seek}
+      onToggle={() => streamState === 'preparing' ? cancelPreparation() : (streamState === 'error' || streamState === 'idle') && current ? prepare(current) : setPlaying((value) => !value)} onNext={() => step(1)} onPrevious={() => step(-1)} onSeek={seek}
       onShuffle={toggleShuffle} onRepeat={cycleRepeat}
       onRate={setRate} onVolume={(value) => { setVolume(value); setMuted(false); }} onMute={() => setMuted((value) => !value)} onSleep={setSleepTimer}
       onLyrics={showLyrics} onLyricsOffset={(value) => current && setLyricsOffsets((old) => ({ ...old, [current.id]: Math.max(-60, Math.min(60, value)) }))}

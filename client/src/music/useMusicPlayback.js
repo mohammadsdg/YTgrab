@@ -100,6 +100,14 @@ export default function useMusicPlayback({ api, active, onNotice, onPlayed }) {
     prepare(current, false);
   }, [active]);
 
+  const cancelPreparation = () => {
+    ++requestRef.current;
+    abortRef.current?.abort();
+    wantsPlayRef.current = false;
+    setPlaying(false);
+    setStreamState('idle');
+  };
+
   const startTrack = (song) => {
     if (!song) return;
     setCurrent(song); setElapsed(0); setDuration(song.duration || 0);
@@ -367,11 +375,11 @@ export default function useMusicPlayback({ api, active, onNotice, onPlayed }) {
     queue, current, streamState, playing, setPlaying: requestPlayback, onAudioTimeUpdate,
     onAudioPlay: () => { setStreamState('ready'); setPlaying(true); },
     onAudioPause: () => setPlaying(false),
-    onAudioWaiting: () => { setStreamState('buffering'); setPlaying(false); }, onAudioError, elapsed, setElapsed,
+    onAudioWaiting: () => { setStreamState('buffering'); }, onAudioError, elapsed, setElapsed,
     duration, setDuration, shuffle, repeat, rate, setRate,
     volume, setVolume, muted, setMuted, sleep, lyrics, lyricsLoading, lyricsOffsets,
     setLyricsOffsets, audioRef, prepare, playSong, playCollection, toggleShuffle, cycleRepeat,
     playQueue, step, moveQueue, removeQueue, addToQueue, clearUpcoming, showLyrics, seek, closePlayer,
-    setSleepTimer
+    setSleepTimer, cancelPreparation
   };
 }
