@@ -274,3 +274,43 @@ body:has(.music-player) .download-queue { bottom: 180px; }
   .now-playing .np-mobile-panel .np-tabs { display: none; }
   .now-playing .np-queue-row.current { border-radius: 12px; background: rgba(255,255,255,.07); }
 }
+
+.np-dock { display: none; }
+@media (max-width: 760px) {
+  .now-playing .np-shell { overflow: hidden; }
+  .now-playing .np-main { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
+  .now-playing .np-art-column { justify-content: center; }
+  .now-playing .np-track { order: -1; margin: 0 0 clamp(24px, 5vh, 44px); }
+  .now-playing .np-art { flex: 0 0 auto; }
+  .now-playing .np-seek { margin-top: clamp(24px, 5vh, 42px); }
+  .now-playing .np-controls { margin-top: 16px; }
+  .now-playing .np-controls > .MuiIconButton-root { transition: transform 180ms ease, background 180ms ease, color 180ms ease; }
+  .now-playing .np-controls > .MuiIconButton-root { border: 1px solid rgba(255,255,255,.07); background: rgba(255,255,255,.035); backdrop-filter: blur(12px); }
+  .now-playing .np-controls > .MuiIconButton-root:hover,.now-playing .np-controls > .MuiIconButton-root.selected { background: rgba(186,128,255,.2); border-color: rgba(220,185,255,.24); }
+  .now-playing .np-controls > .np-play { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.18); box-shadow: inset 0 1px rgba(255,255,255,.13), 0 8px 26px rgba(0,0,0,.2); }
+  .now-playing .np-controls > .MuiIconButton-root:active { transform: scale(.85); }
+  .now-playing .np-controls > .MuiIconButton-root:first-child,
+  .now-playing .np-controls > .MuiIconButton-root:last-child { display: inline-flex; }
+  .now-playing .np-mobile-actions { display: none; }
+  .np-dock { position: absolute; z-index: 4; left: 18px; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); height: 70px; display: flex; align-items: center; justify-content: space-around; padding: 6px 10px; border: 1px solid rgba(210,186,246,.28); border-radius: 40px; background: rgba(21,17,34,.72); box-shadow: 0 14px 40px rgba(0,0,0,.4), inset 0 1px rgba(255,255,255,.17); backdrop-filter: blur(28px) saturate(145%); -webkit-backdrop-filter: blur(28px) saturate(145%); }
+  .np-dock .MuiIconButton-root,.np-dock-art { width: 48px; height: 48px; flex: 0 0 48px; color: #c9bad6; border: 0; background: transparent; transition: transform 180ms ease, color 180ms ease, background 180ms ease; }
+  .np-dock .MuiIconButton-root:hover,.np-dock .MuiIconButton-root[aria-pressed='true'] { color: #fff; background: rgba(186,128,255,.2); }
+  .np-dock .MuiIconButton-root:active,.np-dock-art:active { transform: scale(.88); }
+  .np-dock-art { border-radius: 50%; padding: 2px; cursor: pointer; background: linear-gradient(140deg,rgba(251,201,255,.9),rgba(115,66,194,.8)); box-shadow: 0 0 18px rgba(163,79,255,.38); }
+  .np-dock-art img { width: 100%; height: 100%; display: block; border-radius: 50%; object-fit: cover; }
+  .now-playing .np-mobile-panel { bottom: 96px; padding-bottom: 0; animation: np-panel-appear 220ms cubic-bezier(.2,.8,.2,1) both; }
+  .now-playing .np-mobile-panel .np-side { flex: 1; }
+  .now-playing .np-mobile-panel:has(.np-queue-mini) .np-side { padding-bottom: 76px; }
+  .np-queue-mini { position: absolute; left: 12px; right: 12px; bottom: 8px; z-index: 2; }
+}
+@media (max-width: 380px), (max-height: 700px) {
+  .now-playing .np-main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .now-playing .np-track { margin-bottom: 12px; }
+  .now-playing .np-seek { margin-top: 14px; }
+  .now-playing .np-controls { margin-top: 6px; }
+  .np-dock { height: 62px; bottom: calc(10px + env(safe-area-inset-bottom)); }
+  .np-dock .MuiIconButton-root,.np-dock-art { width: 44px; height: 44px; flex-basis: 44px; }
+  .now-playing .np-mobile-panel { bottom: 82px; }
+}
+@keyframes np-panel-appear { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .now-playing .np-mobile-panel,.np-dock .MuiIconButton-root,.np-dock-art,.now-playing .np-controls > .MuiIconButton-root { animation: none; transition: none; } }

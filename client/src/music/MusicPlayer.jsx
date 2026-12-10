@@ -5,7 +5,7 @@ import {
 } from '@mui/material';
 import {
   ArrowDownwardRounded, ArrowUpwardRounded, BedtimeRounded, CloseRounded, DownloadRounded,
-  FavoriteBorderRounded, FavoriteRounded, GraphicEqRounded, KeyboardArrowDownRounded,
+  FavoriteBorderRounded, FavoriteRounded, GraphicEqRounded, HomeRounded, KeyboardArrowDownRounded,
   LyricsRounded, MoreHorizRounded, PauseRounded, PlayArrowRounded, PlaylistAddRounded, PlaylistPlayRounded,
   RepeatOneRounded, RepeatRounded, ShuffleRounded, SkipNextRounded, SkipPreviousRounded,
   VolumeOffRounded, VolumeUpRounded
@@ -144,7 +144,6 @@ export default function MusicPlayer({ current, queue, audioRef, streamState, pla
               <Box className="np-seek"><Slider min={0} max={Math.max(duration, 1)} value={Math.min(seekDraft ?? elapsed, Math.max(duration, 1))} onChange={(_event, value) => setSeekDraft(Number(value))} onChangeCommitted={seek} aria-label="Seek song" /><Box><span>{clock(elapsed)}</span><span>{clock(duration)}</span></Box></Box>
               <Box className="np-controls"><IconButton className={shuffle ? 'selected' : ''} onClick={onShuffle} aria-label="Shuffle" aria-pressed={shuffle}><ShuffleRounded /></IconButton><IconButton onClick={onPrevious} aria-label="Previous song"><SkipPreviousRounded /></IconButton>{playButton}<IconButton onClick={onNext} aria-label="Next song"><SkipNextRounded /></IconButton><IconButton className={repeat !== 'off' ? 'selected' : ''} onClick={onRepeat} aria-label="Repeat" aria-pressed={repeat !== 'off'}>{repeat === 'one' ? <RepeatOneRounded /> : <RepeatRounded />}</IconButton></Box>
               <Box className="np-secondary"><Box className="np-volume"><IconButton onClick={onMute} aria-label={muted ? 'Unmute' : 'Mute'}>{muted ? <VolumeOffRounded /> : <VolumeUpRounded />}</IconButton><Slider min={0} max={1} step={0.01} value={muted ? 0 : volume} onChange={(_event, value) => onVolume(Number(value))} aria-label="Volume" /></Box></Box>
-              <Box className="np-mobile-actions"><Button startIcon={<LyricsRounded />} onClick={() => setPanel(panel === 'lyrics' ? '' : 'lyrics')}>Lyrics</Button><Button startIcon={<PlaylistPlayRounded />} onClick={() => setPanel(panel === 'queue' ? '' : 'queue')}>Up next</Button></Box>
               {(sleep || ['preparing', 'buffering', 'error'].includes(streamState)) && <Typography className="np-status" variant="caption">{status}{sleep ? ` · Sleep ${sleep === 'track' ? 'after this song' : 'timer on'}` : ''}</Typography>}
             </Box>
             {panel && <Box className="np-mobile-panel">
@@ -157,6 +156,13 @@ export default function MusicPlayer({ current, queue, audioRef, streamState, pla
               </Box>
             </Box></Box>}
           </Box>
+          <nav className="np-dock" aria-label="Music player navigation">
+            <IconButton aria-label="Return to music" onClick={() => panel ? window.history.go(-2) : backSheet()}><HomeRounded /></IconButton>
+            <IconButton aria-label="Up next" aria-pressed={panel === 'queue'} onClick={() => setPanel(panel === 'queue' ? '' : 'queue')}><PlaylistPlayRounded /></IconButton>
+            <button className="np-dock-art" aria-label="Now playing" aria-current={!panel ? 'page' : undefined} onClick={() => panel && setPanel('')}><img src={current.thumbnail || `/api/thumbnail/${current.id}`} alt="" /></button>
+            <IconButton aria-label="Lyrics" aria-pressed={panel === 'lyrics'} onClick={() => setPanel(panel === 'lyrics' ? '' : 'lyrics')}><GraphicEqRounded /></IconButton>
+            <IconButton aria-label="More music options" onClick={(event) => setMoreAnchor(event.currentTarget)}><MoreHorizRounded /></IconButton>
+          </nav>
         </Box>
       </Dialog>
 
