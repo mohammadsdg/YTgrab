@@ -1,8 +1,9 @@
+import { useDestination } from '../navigation';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../utils';
 
-export default function useVideoPlayback(onWatched) {
-  const [player, setPlayer] = useState(null);
+export default function useVideoPlayback(authenticated, onWatched) {
+  const [player, play, closePlayer] = useDestination('video');
   const [playerStatus, setPlayerStatus] = useState(null);
   const [playerQuality, setPlayerQuality] = useState('720');
   const playerRequestRef = useRef(0);
@@ -56,25 +57,23 @@ export default function useVideoPlayback(onWatched) {
     }
   };
 
-  const play = async (video) => {
-    setPlayer(video);
+  useEffect(() => {
+    if (!authenticated || !player) return;
     setPlayerQuality('720');
     watchedRef.current = false;
-    preparePlayback(video, '720');
-  };
+    preparePlayback(player, '720');
+    return () => {
+      ++playerRequestRef.current;
+      playerAbortRef.current?.abort();
+      clearTimeout(playerTimeoutRef.current);
+      setPlayerStatus(null);
+    };
+  }, [authenticated, player?.id]);
 
   const recordPlayback = () => {
     if (watchedRef.current || !player) return;
     watchedRef.current = true;
     onWatched(player);
-  };
-
-  const closePlayer = () => {
-    ++playerRequestRef.current;
-    playerAbortRef.current?.abort();
-    clearTimeout(playerTimeoutRef.current);
-    setPlayer(null);
-    setPlayerStatus(null);
   };
 
   return { player, playerStatus, playerQuality, setPlayerQuality, preparePlayback, play, recordPlayback, closePlayer };

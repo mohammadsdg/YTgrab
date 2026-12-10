@@ -6,7 +6,7 @@ import { textDirection } from '../utils';
 export default function PlaybackDialog({ player, closePlayer, playerQuality, setPlayerQuality, preparePlayback, playerStatus, setNotice, chooseVideoPlaylist, onPlayed }) {
   return <>
     <Dialog open={Boolean(player)} onClose={closePlayer} fullWidth maxWidth="md" PaperProps={{ className: 'player-dialog' }}>
-      <IconButton className="dialog-close" onClick={closePlayer}><CloseRounded /></IconButton>
+      <IconButton className="dialog-close return-control" aria-label="Close video" onClick={closePlayer}><CloseRounded /></IconButton>
       {player && <>
         <Stack className="player-quality" direction="row" spacing={1}>
           {[['audio', 'Audio'], ['480', '480p'], ['720', '720p'], ['1080', '1080p']].map(([quality, label]) => <Button key={quality} size="small" variant={playerQuality === quality ? 'contained' : 'outlined'} onClick={() => {

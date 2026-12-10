@@ -221,3 +221,5 @@ body:has(.music-player) .download-queue { bottom: 180px; }
   .now-playing .np-mobile-actions { margin-top: clamp(12px, 3vh, 26px); }
   .np-mobile-actions .MuiButton-root { min-height: 44px; }
 }
+
+.np-mobile-panel .np-side { height: 100%; }

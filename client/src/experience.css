@@ -61,3 +61,20 @@ body { background-color: #111113; background-image: linear-gradient(rgba(17,17,1
 
 .mobile-dock button.active { color: var(--accent); }
 .music-subnav button.active { box-shadow: inset 0 -2px var(--accent); }
+
+.back-button.MuiButton-root, .return-control.MuiButtonBase-root {
+  min-height: 44px; min-width: 44px; border-radius: 12px;
+  transition: background-color 150ms ease, color 150ms ease, transform 150ms ease;
+}
+.back-button.MuiButton-root { color: var(--text) !important; padding-inline: 12px; }
+.back-button .MuiButton-startIcon { transition: transform 150ms ease; }
+@media (hover: hover) {
+  .back-button.MuiButton-root:hover, .return-control.MuiButtonBase-root:hover {
+    background-color: color-mix(in srgb,var(--accent) 16%,var(--surface)); color: var(--accent) !important;
+  }
+  .back-button:hover .MuiButton-startIcon { transform: translateX(-3px); }
+}
+.back-button:active, .return-control:active { transform: scale(.95); }
+.back-button:focus-visible, .return-control:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.player-dialog .player-quality { padding-inline-end: 60px; flex-wrap: wrap; row-gap: 4px; }
+.player-dialog .dialog-close { top: 3px; right: 4px; }

@@ -13,7 +13,7 @@ export default function DownloadQueue({ downloadJobs, setDownloadJobs }) {
           {!['done', 'error'].includes(job.status) && <LinearProgress variant={job.progress ? 'determinate' : 'indeterminate'} value={job.progress || 0} />}
         </Box>
         {job.status === 'done' && <IconButton size="small" href={job.url} aria-label="Save download"><DownloadRounded fontSize="small" /></IconButton>}
-        {['done', 'error'].includes(job.status) && <IconButton size="small" onClick={() => setDownloadJobs((current) => current.filter((item) => item.key !== job.key))} aria-label="Dismiss"><CloseRounded fontSize="small" /></IconButton>}
+        {['done', 'error'].includes(job.status) && <IconButton size="small" onClick={() => setDownloadJobs((current) => current.filter((item) => item.key !== job.key))} className="return-control" aria-label="Dismiss download notification"><CloseRounded fontSize="small" /></IconButton>}
       </Box>)}</Box>
     </Paper>}
 

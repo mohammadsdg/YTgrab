@@ -1,3 +1,4 @@
+import { useDestination, changeTab } from './navigation';
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   Avatar, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle,
@@ -44,16 +45,18 @@ export default function App({ mode, setMode }) {
   const [feedLoading, setFeedLoading] = useState(false);
   const [subscriptions, setSubscriptions] = useState([]);
   const [videoPlaylists, setVideoPlaylists] = useState([]);
-  const [videoPlaylistView, setVideoPlaylistView] = useState(null);
+  const [videoPlaylistView, openVideoList, closeVideoList] = useDestination('videoList');
+  const setVideoPlaylistView = id => id ? openVideoList(id) : closeVideoList();
   const [videoPlaylistChoice, setVideoPlaylistChoice] = useState(null);
-  const [videoPlaylistDialog, setVideoPlaylistDialog] = useState(false);
+  const [videoPlaylistDialog, openCreate, closeCreate] = useDestination('createVideoPlaylist');
+
   const [videoPlaylistName, setVideoPlaylistName] = useState('');
-  const [pendingPlaylistVideo, setPendingPlaylistVideo] = useState(null);
   const [history, setHistory] = useState([]);
   const [files, setFiles] = useState([]);
   const [notice, setNotice] = useState('');
   const [downloadChoice, setDownloadChoice] = useState(null);
   const [channelPage, setChannelPage] = useState(null);
+  const [channelId, openChannel, closeChannel] = useDestination('channel');
   const [channelBusy, setChannelBusy] = useState(false);
   const [channelPageNumber, setChannelPageNumber] = useState(1);
   const [channelHasMore, setChannelHasMore] = useState(false);
@@ -68,7 +71,7 @@ export default function App({ mode, setMode }) {
   }, [tab]);
   const { downloadJobs, setDownloadJobs, startDownload } = useDownloads(setFiles);
   const { query, setQuery, results, setResults, searchPage, setSearchPage, searchHasMore, setSearchHasMore, busy, search } = useVideoSearch(setNotice);
-  const { player, playerStatus, playerQuality, setPlayerQuality, preparePlayback, play, recordPlayback, closePlayer } = useVideoPlayback((video) => {
+  const { player, playerStatus, playerQuality, setPlayerQuality, preparePlayback, play, recordPlayback, closePlayer } = useVideoPlayback(auth, (video) => {
     setHistory((current) => [{ ...video, watchedAt: Date.now() }, ...current.filter((item) => item.id !== video.id)].slice(0, 100));
     api('/api/history', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(video) }).catch(() => {});
   });
@@ -81,18 +84,18 @@ export default function App({ mode, setMode }) {
     return () => window.removeEventListener('ytgrab:unauthorized', expired);
   }, []);
 
-  const navigateTab = (id) => {
+  const navigateTab = (id, destinations) => {
     if (!navItems.some((item) => item.id === id)) return;
     scrollPositions.current[tab] = window.scrollY;
     setChannelPage(null);
     setTab(id);
-    if (window.location.hash !== `#${id}`) window.history.pushState({ tab: id }, '', `#${id}`);
+    if (window.location.hash !== `#${id}` || channelId || destinations) changeTab(id, destinations);
   };
 
   useEffect(() => {
     const restore = () => {
-      const id = window.location.hash.slice(1);
-      if (navItems.some((item) => item.id === id)) { setTab((previous) => { scrollPositions.current[previous] = window.scrollY; return id; }); setChannelPage(null); }
+      const id = window.location.hash.slice(1) || 'home';
+      if (navItems.some(item => item.id === id)) setTab(id);
     };
     window.addEventListener('popstate', restore);
     return () => window.removeEventListener('popstate', restore);
@@ -141,17 +144,20 @@ export default function App({ mode, setMode }) {
     } catch (err) { setNotice(err.message); }
   };
 
-  const openChannel = async (channelId) => {
+  useEffect(() => {
+    setChannelPage(null);
     if (!channelId) return;
+    const controller = new AbortController();
     setChannelBusy(true);
-    setChannelPage({ channel: null, videos: [] });
-    try {
-      const data = await api(`/api/channels/${encodeURIComponent(channelId)}?page=1`);
-      setChannelPage(data); setChannelPageNumber(1); setChannelHasMore(data.hasMore);
-    }
-    catch (err) { setChannelPage(null); setNotice(err.message); }
-    finally { setChannelBusy(false); }
-  };
+    api(`/api/channels/${encodeURIComponent(channelId)}?page=1`, { signal: controller.signal })
+      .then(data => {
+        if (controller.signal.aborted) return;
+        setChannelPage(data); setChannelPageNumber(1); setChannelHasMore(data.hasMore);
+      })
+      .catch(error => { if (!controller.signal.aborted) { setNotice(error.message); closeChannel(); } })
+      .finally(() => { if (!controller.signal.aborted) setChannelBusy(false); });
+    return () => controller.abort();
+  }, [channelId]);
 
   const chooseDownload = (video, anchor) => setDownloadChoice({ video, anchor });
 
@@ -176,10 +182,9 @@ export default function App({ mode, setMode }) {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name })
       });
       setVideoPlaylists(data.playlists);
-      setVideoPlaylistDialog(false);
+      closeCreate();
       setVideoPlaylistName('');
-      const video = pendingPlaylistVideo;
-      setPendingPlaylistVideo(null);
+      const video = videoPlaylistDialog?.video;
       if (video) await addVideoToPlaylist(data.playlist.id, video);
       else setNotice('Video playlist created.');
     } catch (error) { setNotice(error.message); }
@@ -218,7 +223,8 @@ export default function App({ mode, setMode }) {
       try {
         const next = channelPageNumber + 1;
         const data = await api(`/api/channels/${encodeURIComponent(channelPage.channel.id)}?page=${next}`);
-        setChannelPage((current) => ({ ...current, videos: [...current.videos, ...data.videos] }));
+        if (window.history.state?.channel !== channelPage.channel.id) return;
+        setChannelPage((current) => current && ({ ...current, videos: [...current.videos, ...data.videos] }));
         setChannelPageNumber(next); setChannelHasMore(data.hasMore);
       } catch (error) { setNotice(error.message); }
       finally { setLoadingMore(false); }
@@ -321,9 +327,9 @@ export default function App({ mode, setMode }) {
     </Box>
 
     <Box component="main" className="main-content">
-      {channelPage ? <>
-        <Button className="back-button" startIcon={<ArrowBackRounded />} onClick={() => setChannelPage(null)}>Back</Button>
-        {channelBusy || !channelPage.channel ? <Box className="channel-loading"><CircularProgress /></Box> : <>
+      {channelId ? <>
+        <Button className="back-button" startIcon={<ArrowBackRounded />} onClick={closeChannel}>Back</Button>
+        {channelBusy || !channelPage?.channel ? <Box className="channel-loading"><CircularProgress /></Box> : <>
           {channelPage.channel.banner && <img className="channel-banner" src={channelPage.channel.banner} alt="" />}
           <Box className="channel-header" dir={textDirection(channelPage.channel.name)}>
             <Box className="channel-identity">
@@ -346,7 +352,7 @@ export default function App({ mode, setMode }) {
       </> : <>
       {tab === 'home' && <>
         <Box className="page-heading"><Typography variant="h4" fontWeight={700}>Latest</Typography><Typography color="text.secondary">New videos from channels you follow.</Typography></Box>
-        {!!history.length && <Box className="watch-again"><Typography variant="h6" fontWeight={700}>Recently watched</Typography><Box className="watch-again-list">{history.slice(0, 5).map((video) => <button key={video.id} onClick={() => play(video)}><img src={video.thumbnail || `/api/thumbnail/${video.id}`} alt="" loading="lazy" /><span dir={textDirection(video.title)}>{video.title}</span></button>)}</Box></Box>}
+
         {feedLoading && !feed.length ? <VideoSkeleton />
           : feed.length ? <Box className="video-grid">{feed.map((video) => <VideoCard key={video.id} video={video} subscriptions={subscriptions} onFollow={toggleFollow} onPlay={play} onDownload={chooseDownload} onChannel={openChannel} onPlaylist={chooseVideoPlaylist} />)}</Box>
           : <EmptyState icon={SubscriptionsRounded} title="Your feed starts with people" text="Follow a few channels and their newest videos will show up here." action={<Button onClick={() => navigateTab('search')} startIcon={<AddRounded />}>Find channels</Button>} />}
@@ -368,8 +374,8 @@ export default function App({ mode, setMode }) {
       {tab === 'library' && <Suspense fallback={<Box className="music-loading">Opening library…</Box>}><VideoLibrary
         selectedVideoPlaylist={selectedVideoPlaylist} videoPlaylists={videoPlaylists} subscriptions={subscriptions}
         history={history} files={files} historyOpen={historyOpen} setHistoryOpen={setHistoryOpen}
-        setTab={navigateTab} setVideoPlaylistView={setVideoPlaylistView} setPendingPlaylistVideo={setPendingPlaylistVideo}
-        setVideoPlaylistDialog={setVideoPlaylistDialog} openChannel={openChannel} toggleFollow={toggleFollow}
+        setTab={navigateTab} setVideoPlaylistView={setVideoPlaylistView}
+        onCreatePlaylist={() => openCreate({})} openChannel={openChannel} toggleFollow={toggleFollow}
         play={play} chooseDownload={chooseDownload} chooseVideoPlaylist={chooseVideoPlaylist}
         removeVideoFromPlaylist={removeVideoFromPlaylist} deleteVideoPlaylist={deleteVideoPlaylist} deleteFile={deleteFile}
       /></Suspense>}
@@ -383,7 +389,8 @@ export default function App({ mode, setMode }) {
       /></Suspense>}
       </>}
       <Box sx={{ display: tab === 'music' && !channelPage ? 'block' : 'none' }}>
-        {musicMounted && <Suspense fallback={<Box className="music-loading">Opening music…</Box>}><MusicSection api={api} active={tab === 'music' && !channelPage} onNotice={setNotice} onDownload={(track) => startDownload({ ...track, channel: track.artist, channelId: track.artistId }, 'audio')} /></Suspense>}
+        {musicMounted && <Suspense fallback={<Box className="music-loading">Opening music…</Box>}><MusicSection api={api} active={tab === 'music' && !channelPage}
+          onPlayerArtist={(id, name) => navigateTab('music', { owner: 'musicView', musicView: { view: 'artist', id, name } })} onNotice={setNotice} onDownload={(track) => startDownload({ ...track, channel: track.artist, channelId: track.artistId }, 'audio')} /></Suspense>}
       </Box>
     </Box>
 
@@ -402,13 +409,13 @@ export default function App({ mode, setMode }) {
 
     <Menu anchorEl={videoPlaylistChoice?.anchor || null} open={Boolean(videoPlaylistChoice)} onClose={() => setVideoPlaylistChoice(null)} PaperProps={{ className: 'download-menu' }}>
       {videoPlaylists.map((playlist) => <MenuItem key={playlist.id} onClick={() => addVideoToPlaylist(playlist.id, videoPlaylistChoice.video)}>{playlist.name}</MenuItem>)}
-      <MenuItem onClick={() => { setPendingPlaylistVideo(videoPlaylistChoice.video); setVideoPlaylistChoice(null); setVideoPlaylistDialog(true); }}><AddRounded fontSize="small" sx={{ mr: 1 }} />New video playlist</MenuItem>
+      <MenuItem onClick={() => { openCreate({ video: videoPlaylistChoice.video }); setVideoPlaylistChoice(null); }}><AddRounded fontSize="small" sx={{ mr: 1 }} />New video playlist</MenuItem>
     </Menu>
 
-    <Dialog open={videoPlaylistDialog} onClose={() => { setVideoPlaylistDialog(false); setPendingPlaylistVideo(null); }} fullWidth maxWidth="xs">
+    <Dialog open={Boolean(videoPlaylistDialog)} onClose={closeCreate} fullWidth maxWidth="xs">
       <DialogTitle>New video playlist</DialogTitle>
       <DialogContent><TextField autoFocus fullWidth label="Playlist name" value={videoPlaylistName} onChange={(event) => setVideoPlaylistName(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && createVideoPlaylist()} inputProps={{ maxLength: 100 }} /></DialogContent>
-      <DialogActions><Button onClick={() => { setVideoPlaylistDialog(false); setPendingPlaylistVideo(null); }}>Cancel</Button><Button variant="contained" onClick={createVideoPlaylist}>Create</Button></DialogActions>
+      <DialogActions><Button className="return-control" onClick={closeCreate}>Cancel</Button><Button variant="contained" onClick={createVideoPlaylist}>Create</Button></DialogActions>
     </Dialog>
 
     <DownloadQueue downloadJobs={downloadJobs} setDownloadJobs={setDownloadJobs} />

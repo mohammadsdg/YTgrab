@@ -4,7 +4,7 @@ import VideoCard from './VideoCard';
 import EmptyState from './EmptyState';
 import { textDirection } from '../utils';
 
-export default function VideoLibrary({ selectedVideoPlaylist, videoPlaylists, subscriptions, history, files, historyOpen, setHistoryOpen, setTab, setVideoPlaylistView, setPendingPlaylistVideo, setVideoPlaylistDialog, openChannel, toggleFollow, play, chooseDownload, chooseVideoPlaylist, removeVideoFromPlaylist, deleteVideoPlaylist, deleteFile }) {
+export default function VideoLibrary({ selectedVideoPlaylist, videoPlaylists, subscriptions, history, files, historyOpen, setHistoryOpen, setTab, setVideoPlaylistView, onCreatePlaylist, openChannel, toggleFollow, play, chooseDownload, chooseVideoPlaylist, removeVideoFromPlaylist, deleteVideoPlaylist, deleteFile }) {
   return <>
         {selectedVideoPlaylist ? <>
           <Button className="back-button" startIcon={<ArrowBackRounded />} onClick={() => setVideoPlaylistView(null)}>Back to Library</Button>
@@ -18,7 +18,7 @@ export default function VideoLibrary({ selectedVideoPlaylist, videoPlaylists, su
             {subscriptions.map((channel) => <button className="subscription-card" key={channel.id} onClick={() => openChannel(channel.id)}><Avatar src={channel.avatar || `/api/channel-avatar/${channel.id}`}>{channel.name[0]}</Avatar><span dir={textDirection(channel.name)}>{channel.name}</span></button>)}
             {!subscriptions.length && <Typography color="text.secondary">No channels followed yet.</Typography>}
           </Box>
-          <Box className="video-playlist-section-head"><Typography className="section-title">Video playlists</Typography><Button size="small" variant="outlined" startIcon={<AddRounded />} onClick={() => { setPendingPlaylistVideo(null); setVideoPlaylistDialog(true); }}>New playlist</Button></Box>
+          <Box className="video-playlist-section-head"><Typography className="section-title">Video playlists</Typography><Button size="small" variant="outlined" startIcon={<AddRounded />} onClick={onCreatePlaylist}>New playlist</Button></Box>
           <Box className="video-playlist-grid">{videoPlaylists.map((playlist) => <button className="video-playlist-card" key={playlist.id} onClick={() => setVideoPlaylistView(playlist.id)}><span className="video-playlist-cover">{playlist.videos[0] ? <img src={playlist.videos[0].thumbnail} alt="" /> : <PlaylistAddRounded />}</span><strong dir={textDirection(playlist.name)}>{playlist.name}</strong><small>{playlist.videos.length} videos</small></button>)}
             {!videoPlaylists.length && <Typography color="text.secondary">Make a playlist, then save videos to it with the playlist button on each video.</Typography>}
           </Box>

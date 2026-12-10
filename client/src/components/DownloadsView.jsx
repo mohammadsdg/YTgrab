@@ -1,9 +1,19 @@
-import { useState } from 'react';
+import { useEffect } from 'react';
+import { useDestination } from '../navigation';
 import { Box, Button, IconButton, LinearProgress, Typography } from '@mui/material';
 import { DeleteOutlineRounded, DownloadRounded, GraphicEqRounded, MovieRounded, ReplayRounded } from '@mui/icons-material';
 
 export default function DownloadsView({ files, jobs = [], onDelete, onRetry }) {
-  const [openFile, setOpenFile] = useState('');
+  const [openFile, openPreview, closePreview] = useDestination('filePreview');
+  useEffect(() => {
+    if (!(openFile)) return;
+    const dismiss = event => {
+      if (event.key === 'Escape' && !document.fullscreenElement && !document.querySelector('.MuiModal-root')) closePreview();
+    };
+    window.addEventListener('keydown', dismiss);
+    return () => window.removeEventListener('keydown', dismiss);
+  }, [openFile]);
+
   const audio = files.filter((file) => file.quality === 'audio' || /\.(m4a|mp3|aac|opus|ogg)$/i.test(file.name));
   const videos = files.filter((file) => !audio.includes(file));
   const active = jobs.filter((job) => !['done', 'error'].includes(job.status));
@@ -13,7 +23,7 @@ export default function DownloadsView({ files, jobs = [], onDelete, onRetry }) {
     {items.length ? <Box className="saved-media-list">{items.map((file) => <Box className="saved-media-row" key={file.name}>
       {file.thumbnail ? <img src={file.thumbnail} alt="" loading="lazy" /> : <Box className="saved-media-placeholder"><Icon /></Box>}
       <Box className="saved-media-copy"><strong dir="auto">{file.title || file.name}</strong><small dir="auto">{file.channel || 'Saved media'} · {(file.size / 1048576).toFixed(1)} MB</small></Box>
-      <Button size="small" onClick={() => setOpenFile(openFile === file.name ? '' : file.name)}>{openFile === file.name ? 'Close' : 'Play'}</Button>
+      <Button size="small" className={openFile === file.name ? 'return-control' : undefined} aria-expanded={openFile === file.name} onClick={() => openFile === file.name ? closePreview() : openPreview(file.name, Boolean(openFile))}>{openFile === file.name ? 'Close' : 'Play'}</Button>
       <IconButton href={file.url} aria-label={`Download ${file.title || file.name}`}><DownloadRounded /></IconButton>
       <IconButton color="error" onClick={() => { if (window.confirm(`Delete ${file.title || file.name}?`)) onDelete(file); }} aria-label={`Delete ${file.title || file.name}`}><DeleteOutlineRounded /></IconButton>
       {openFile === file.name && (audio.includes(file) ? <audio className="saved-media-playback" controls preload="none" src={file.playUrl} /> : <video className="saved-media-playback" controls preload="none" src={file.playUrl} />)}
