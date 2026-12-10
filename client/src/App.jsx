@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   Avatar, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle,
   IconButton, InputAdornment, Menu, MenuItem, Paper, Snackbar, TextField, Typography
@@ -11,7 +11,6 @@ import {
 import Login from './components/Login';
 import VideoCard from './components/VideoCard';
 import EmptyState from './components/EmptyState';
-import PlaybackDialog from './components/PlaybackDialog';
 import DownloadQueue from './components/DownloadQueue';
 import VideoSkeleton from './components/VideoSkeleton';
 import { api, textDirection } from './utils';
@@ -19,6 +18,7 @@ import useVideoPlayback from './video/useVideoPlayback';
 import useDownloads from './video/useDownloads';
 import useVideoSearch from './video/useVideoSearch';
 
+const PlaybackDialog = lazy(() => import('./components/PlaybackDialog'));
 const MusicSection = lazy(() => import('./MusicSection'));
 const VideoLibrary = lazy(() => import('./components/VideoLibrary'));
 const DownloadsView = lazy(() => import('./components/DownloadsView'));
@@ -62,6 +62,10 @@ export default function App({ mode, setMode }) {
   const [performanceMode, setPerformanceMode] = useState('chill');
   const [performanceBusy, setPerformanceBusy] = useState(false);
   const loadMoreRef = useRef(null);
+  const scrollPositions = useRef({});
+  useLayoutEffect(() => {
+    window.scrollTo({ top: scrollPositions.current[tab] || 0, behavior: 'instant' });
+  }, [tab]);
   const { downloadJobs, setDownloadJobs, startDownload } = useDownloads(setFiles);
   const { query, setQuery, results, setResults, searchPage, setSearchPage, searchHasMore, setSearchHasMore, busy, search } = useVideoSearch(setNotice);
   const { player, playerStatus, playerQuality, setPlayerQuality, preparePlayback, play, closePlayer } = useVideoPlayback((video) => {
@@ -79,6 +83,7 @@ export default function App({ mode, setMode }) {
 
   const navigateTab = (id) => {
     if (!navItems.some((item) => item.id === id)) return;
+    scrollPositions.current[tab] = window.scrollY;
     setChannelPage(null);
     setTab(id);
     if (window.location.hash !== `#${id}`) window.history.pushState({ tab: id }, '', `#${id}`);
@@ -87,7 +92,7 @@ export default function App({ mode, setMode }) {
   useEffect(() => {
     const restore = () => {
       const id = window.location.hash.slice(1);
-      if (navItems.some((item) => item.id === id)) { setChannelPage(null); setTab(id); }
+      if (navItems.some((item) => item.id === id)) { setTab((previous) => { scrollPositions.current[previous] = window.scrollY; return id; }); setChannelPage(null); }
     };
     window.addEventListener('popstate', restore);
     return () => window.removeEventListener('popstate', restore);
@@ -357,9 +362,7 @@ export default function App({ mode, setMode }) {
         <Box ref={loadMoreRef} className="load-more-sentinel">{loadingMore && <CircularProgress size={26} />}</Box>
       </>}
 
-      <Box sx={{ display: tab === 'music' ? 'block' : 'none' }}>
-        {musicMounted && <Suspense fallback={<Box className="music-loading">Opening music…</Box>}><MusicSection api={api} active={tab === 'music'} onNotice={setNotice} onDownload={(track) => startDownload({ ...track, channel: track.artist, channelId: track.artistId }, 'audio')} /></Suspense>}
-      </Box>
+
 
       {tab === 'library' && <Suspense fallback={<Box className="music-loading">Opening library…</Box>}><VideoLibrary
         selectedVideoPlaylist={selectedVideoPlaylist} videoPlaylists={videoPlaylists} subscriptions={subscriptions}
@@ -378,13 +381,16 @@ export default function App({ mode, setMode }) {
         uploadBackground={uploadBackground} resetBackground={resetBackground} setAuth={setAuth}
       /></Suspense>}
       </>}
+      <Box sx={{ display: tab === 'music' && !channelPage ? 'block' : 'none' }}>
+        {musicMounted && <Suspense fallback={<Box className="music-loading">Opening music…</Box>}><MusicSection api={api} active={tab === 'music' && !channelPage} onNotice={setNotice} onDownload={(track) => startDownload({ ...track, channel: track.artist, channelId: track.artistId }, 'audio')} /></Suspense>}
+      </Box>
     </Box>
 
     <Paper component="nav" className="mobile-dock" elevation={0}>
-      {navItems.map(({ id, label, short, icon: Icon }) => <button key={id} className={!channelPage && tab === id ? 'active' : ''} onClick={() => navigateTab(id)} aria-current={!channelPage && tab === id ? 'page' : undefined}><Icon /><span className="nav-label-full">{label}</span><span className="nav-label-short">{short || label}</span></button>)}
+      {navItems.map(({ id, label, short, icon: Icon }) => <button key={id} aria-label={label} className={!channelPage && tab === id ? 'active' : ''} onClick={() => navigateTab(id)} aria-current={!channelPage && tab === id ? 'page' : undefined}><Icon /><span className="nav-label-full">{label}</span><span className="nav-label-short">{short || label}</span></button>)}
     </Paper>
 
-    <PlaybackDialog player={player} closePlayer={closePlayer} playerQuality={playerQuality} setPlayerQuality={setPlayerQuality} preparePlayback={preparePlayback} playerStatus={playerStatus} setNotice={setNotice} chooseVideoPlaylist={chooseVideoPlaylist} />
+    {player && <Suspense fallback={null}><PlaybackDialog player={player} closePlayer={closePlayer} playerQuality={playerQuality} setPlayerQuality={setPlayerQuality} preparePlayback={preparePlayback} playerStatus={playerStatus} setNotice={setNotice} chooseVideoPlaylist={chooseVideoPlaylist} /></Suspense>}
 
     <Menu anchorEl={downloadChoice?.anchor || null} open={Boolean(downloadChoice)} onClose={() => setDownloadChoice(null)} PaperProps={{ className: 'download-menu' }}>
       {[['audio', 'Best audio'], ['480', 'Video · 480p'], ['720', 'Video · 720p'], ['1080', 'Video · 1080p'], ['best', 'Best available video']].map(([quality, label]) => <MenuItem key={quality} onClick={() => {
