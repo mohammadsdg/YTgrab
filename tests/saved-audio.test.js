@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { findSavedAudio } = require('../server/saved-audio');
+const { findSavedAudio, findSavedVideo } = require('../server/saved-audio');
 
 test('only compatible saved audio is reused', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ytgrab-audio-'));
@@ -19,4 +19,6 @@ test('only compatible saved audio is reused', (t) => {
   assert.equal(findSavedAudio('AbCdEfGhI02', dir, metadata), null);
   assert.equal(findSavedAudio('AbCdEfGhI03', dir, metadata), null);
   assert.equal(findSavedAudio('../../etc', dir, metadata), null);
+  assert.equal(findSavedVideo('AbCdEfGhI02', '720', dir, metadata), 'video.mp4');
+  assert.equal(findSavedVideo('AbCdEfGhI02', '1080', dir, metadata), null);
 });

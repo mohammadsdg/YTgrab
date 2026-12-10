@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react';
 import Plyr from 'plyr';
 import 'plyr/dist/plyr.css';
+import { playedRangeSeconds } from '../media-progress.mjs';
 
-export default function HlsPlayer({ src, onError, audioOnly = false }) {
+export default function HlsPlayer({ src, onError, onPlayed, audioOnly = false }) {
   const hostRef = useRef(null);
 
   useEffect(() => {
@@ -12,8 +13,15 @@ export default function HlsPlayer({ src, onError, audioOnly = false }) {
     video.className = 'video-player';
     video.controls = true;
     video.playsInline = true;
-    const handleMediaError = () => {
-      if (video.error) onError(video.error.message || `media error code ${video.error.code}`);
+    const handleMediaError = () => { if (video.error) onError('This media could not play. Try another quality.'); };
+    let recorded = false;
+    const handleProgress = () => {
+      if (recorded || video.paused) return;
+      const played = playedRangeSeconds(video.played);
+      if (played >= Math.min(10, Math.max(5, (video.duration || 30) / 2))) {
+        recorded = true;
+        onPlayed?.();
+      }
     };
     let startCorrected = false;
     const startAtBeginning = () => {
@@ -26,6 +34,7 @@ export default function HlsPlayer({ src, onError, audioOnly = false }) {
       video.play().catch(() => {});
     };
     video.addEventListener('error', handleMediaError);
+    video.addEventListener('timeupdate', handleProgress);
     video.addEventListener('loadedmetadata', startAtBeginning);
     video.addEventListener('loadeddata', startAtBeginning);
     video.addEventListener('canplay', startAtBeginning);
@@ -38,12 +47,13 @@ export default function HlsPlayer({ src, onError, audioOnly = false }) {
       seekTime: 10
     });
 
-    if (video.canPlayType('application/vnd.apple.mpegurl')) {
+    if (!src.includes('.m3u8') || video.canPlayType('application/vnd.apple.mpegurl')) {
       video.src = src;
       video.load();
       return () => {
         video.pause();
         video.removeEventListener('error', handleMediaError);
+        video.removeEventListener('timeupdate', handleProgress);
         video.removeEventListener('loadedmetadata', startAtBeginning);
         video.removeEventListener('loadeddata', startAtBeginning);
         video.removeEventListener('canplay', startAtBeginning);
@@ -65,23 +75,30 @@ export default function HlsPlayer({ src, onError, audioOnly = false }) {
         hls.startLoad(0);
         startAtBeginning();
       });
+      let recoveries = 0;
       hls.on(Hls.Events.ERROR, (_event, data) => {
         if (!data.fatal) return;
+        if (++recoveries > 2) {
+          onError('The video connection failed. Try another quality.');
+          hls.destroy();
+          return;
+        }
         if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
           hls.startLoad();
         } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
           hls.recoverMediaError();
         } else {
-          onError(`${data.type}: ${data.details}`);
+          onError('The video could not play. Try another quality.');
           hls.destroy();
         }
       });
-    }).catch((error) => onError(error.message));
+    }).catch(() => onError('Video playback is unavailable in this browser.'));
     return () => {
       cancelled = true;
       if (hls) hls.destroy();
       video.pause();
       video.removeEventListener('error', handleMediaError);
+      video.removeEventListener('timeupdate', handleProgress);
       video.removeEventListener('loadedmetadata', startAtBeginning);
       video.removeEventListener('loadeddata', startAtBeginning);
       video.removeEventListener('canplay', startAtBeginning);

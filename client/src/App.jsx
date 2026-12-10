@@ -68,7 +68,7 @@ export default function App({ mode, setMode }) {
   }, [tab]);
   const { downloadJobs, setDownloadJobs, startDownload } = useDownloads(setFiles);
   const { query, setQuery, results, setResults, searchPage, setSearchPage, searchHasMore, setSearchHasMore, busy, search } = useVideoSearch(setNotice);
-  const { player, playerStatus, playerQuality, setPlayerQuality, preparePlayback, play, closePlayer } = useVideoPlayback((video) => {
+  const { player, playerStatus, playerQuality, setPlayerQuality, preparePlayback, play, recordPlayback, closePlayer } = useVideoPlayback((video) => {
     setHistory((current) => [{ ...video, watchedAt: Date.now() }, ...current.filter((item) => item.id !== video.id)].slice(0, 100));
     api('/api/history', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(video) }).catch(() => {});
   });
@@ -346,6 +346,7 @@ export default function App({ mode, setMode }) {
       </> : <>
       {tab === 'home' && <>
         <Box className="page-heading"><Typography variant="h4" fontWeight={700}>Latest</Typography><Typography color="text.secondary">New videos from channels you follow.</Typography></Box>
+        {!!history.length && <Box className="watch-again"><Typography variant="h6" fontWeight={700}>Recently watched</Typography><Box className="watch-again-list">{history.slice(0, 5).map((video) => <button key={video.id} onClick={() => play(video)}><img src={video.thumbnail || `/api/thumbnail/${video.id}`} alt="" loading="lazy" /><span dir={textDirection(video.title)}>{video.title}</span></button>)}</Box></Box>}
         {feedLoading && !feed.length ? <VideoSkeleton />
           : feed.length ? <Box className="video-grid">{feed.map((video) => <VideoCard key={video.id} video={video} subscriptions={subscriptions} onFollow={toggleFollow} onPlay={play} onDownload={chooseDownload} onChannel={openChannel} onPlaylist={chooseVideoPlaylist} />)}</Box>
           : <EmptyState icon={SubscriptionsRounded} title="Your feed starts with people" text="Follow a few channels and their newest videos will show up here." action={<Button onClick={() => navigateTab('search')} startIcon={<AddRounded />}>Find channels</Button>} />}
@@ -390,7 +391,7 @@ export default function App({ mode, setMode }) {
       {navItems.map(({ id, label, short, icon: Icon }) => <button key={id} aria-label={label} className={!channelPage && tab === id ? 'active' : ''} onClick={() => navigateTab(id)} aria-current={!channelPage && tab === id ? 'page' : undefined}><Icon /><span className="nav-label-full">{label}</span><span className="nav-label-short">{short || label}</span></button>)}
     </Paper>
 
-    {player && <Suspense fallback={null}><PlaybackDialog player={player} closePlayer={closePlayer} playerQuality={playerQuality} setPlayerQuality={setPlayerQuality} preparePlayback={preparePlayback} playerStatus={playerStatus} setNotice={setNotice} chooseVideoPlaylist={chooseVideoPlaylist} /></Suspense>}
+    {player && <Suspense fallback={null}><PlaybackDialog player={player} closePlayer={closePlayer} playerQuality={playerQuality} setPlayerQuality={setPlayerQuality} preparePlayback={preparePlayback} playerStatus={playerStatus} setNotice={setNotice} chooseVideoPlaylist={chooseVideoPlaylist} onPlayed={recordPlayback} /></Suspense>}
 
     <Menu anchorEl={downloadChoice?.anchor || null} open={Boolean(downloadChoice)} onClose={() => setDownloadChoice(null)} PaperProps={{ className: 'download-menu' }}>
       {[['audio', 'Best audio'], ['480', 'Video · 480p'], ['720', 'Video · 720p'], ['1080', 'Video · 1080p'], ['best', 'Best available video']].map(([quality, label]) => <MenuItem key={quality} onClick={() => {

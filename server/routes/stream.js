@@ -1,5 +1,5 @@
 const { mediaSelectionArgs, mediaError } = require('../media-formats');
-const { findSavedAudio } = require('../saved-audio');
+const { findSavedAudio, findSavedVideo } = require('../saved-audio');
 
 module.exports = function registerStreamRoutes({ app, expensiveLimiter, isValidVideoId, STREAM_QUALITIES, STREAM_CACHE_VERSION, STREAM_DIR, fs, path, spawn, ytDlpMediaArgs, streamJobs, MAX_ACTIVE_STREAMS, streamAccess, axios, runYtDlp, channelAvatarCache, pickChannelImage, proxiedImageUrl, DOWNLOAD_DIR, DOWNLOAD_METADATA_FILE, readJsonFile }) {
 function savedAudio(id) {
@@ -19,6 +19,8 @@ app.post('/api/stream/:id/prepare', expensiveLimiter, (req, res) => {
   if (!isValidVideoId(videoId)) return res.status(400).json({ error: 'Invalid video ID.' });
   const quality = STREAM_QUALITIES.has(String(req.query.quality)) ? String(req.query.quality) : '720';
   if (quality === 'audio' && savedAudio(videoId)) return res.json({ status: 'done', quality, kind: 'file', url: `/api/audio/${videoId}` });
+  const videoFile = findSavedVideo(videoId, quality, DOWNLOAD_DIR, readJsonFile(DOWNLOAD_METADATA_FILE, {}));
+  if (videoFile) return res.json({ status: 'done', quality, kind: 'file', url: `/api/media/${encodeURIComponent(videoFile)}` });
   const jobKey = `${videoId}:${quality}`;
   const finalDir = path.join(STREAM_DIR, `${videoId}-${quality}-${STREAM_CACHE_VERSION}`);
   const playlistFile = path.join(finalDir, 'index.m3u8');
@@ -122,6 +124,8 @@ app.get('/api/stream/:id/status', (req, res) => {
   if (!isValidVideoId(req.params.id)) return res.status(400).json({ error: 'Invalid video ID.' });
   const quality = STREAM_QUALITIES.has(String(req.query.quality)) ? String(req.query.quality) : '720';
   if (quality === 'audio' && savedAudio(req.params.id)) return res.json({ status: 'done', quality, kind: 'file', url: `/api/audio/${req.params.id}` });
+  const videoFile = findSavedVideo(req.params.id, quality, DOWNLOAD_DIR, readJsonFile(DOWNLOAD_METADATA_FILE, {}));
+  if (videoFile) return res.json({ status: 'done', quality, kind: 'file', url: `/api/media/${encodeURIComponent(videoFile)}` });
   const jobKey = `${req.params.id}:${quality}`;
   const finalPlaylist = path.join(STREAM_DIR, `${req.params.id}-${quality}-${STREAM_CACHE_VERSION}`, 'index.m3u8');
   const buildingDir = path.join(STREAM_DIR, `${req.params.id}-${quality}-${STREAM_CACHE_VERSION}-building`);

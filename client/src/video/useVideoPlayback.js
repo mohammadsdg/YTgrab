@@ -8,6 +8,7 @@ export default function useVideoPlayback(onWatched) {
   const playerRequestRef = useRef(0);
   const playerAbortRef = useRef(null);
   const playerTimeoutRef = useRef(null);
+  const watchedRef = useRef(false);
 
   useEffect(() => () => {
     playerAbortRef.current?.abort();
@@ -58,8 +59,14 @@ export default function useVideoPlayback(onWatched) {
   const play = async (video) => {
     setPlayer(video);
     setPlayerQuality('720');
-    onWatched(video);
+    watchedRef.current = false;
     preparePlayback(video, '720');
+  };
+
+  const recordPlayback = () => {
+    if (watchedRef.current || !player) return;
+    watchedRef.current = true;
+    onWatched(player);
   };
 
   const closePlayer = () => {
@@ -70,5 +77,5 @@ export default function useVideoPlayback(onWatched) {
     setPlayerStatus(null);
   };
 
-  return { player, playerStatus, playerQuality, setPlayerQuality, preparePlayback, play, closePlayer };
+  return { player, playerStatus, playerQuality, setPlayerQuality, preparePlayback, play, recordPlayback, closePlayer };
 }

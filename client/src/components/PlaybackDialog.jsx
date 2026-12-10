@@ -3,7 +3,7 @@ import { CloseRounded, PlaylistAddRounded } from '@mui/icons-material';
 import HlsPlayer from './HlsPlayer';
 import { textDirection } from '../utils';
 
-export default function PlaybackDialog({ player, closePlayer, playerQuality, setPlayerQuality, preparePlayback, playerStatus, setNotice, chooseVideoPlaylist }) {
+export default function PlaybackDialog({ player, closePlayer, playerQuality, setPlayerQuality, preparePlayback, playerStatus, setNotice, chooseVideoPlaylist, onPlayed }) {
   return <>
     <Dialog open={Boolean(player)} onClose={closePlayer} fullWidth maxWidth="md" PaperProps={{ className: 'player-dialog' }}>
       <IconButton className="dialog-close" onClick={closePlayer}><CloseRounded /></IconButton>
@@ -15,7 +15,7 @@ export default function PlaybackDialog({ player, closePlayer, playerQuality, set
           }}>{label}</Button>)}
         </Stack>
         {playerStatus?.id === player.id && playerStatus.status === 'done'
-          ? <HlsPlayer src={`${playerStatus.url}?v=1`} audioOnly={playerQuality === 'audio'} onError={(detail) => setNotice(`Playback failed: ${detail}`)} />
+          ? <HlsPlayer src={`${playerStatus.url}?v=1`} audioOnly={playerQuality === 'audio'} onPlayed={onPlayed} onError={(detail) => setNotice(`Playback failed: ${detail}`)} />
           : <Box className="player-preparing">
               {playerStatus?.status !== 'error' && <CircularProgress />}
               <Typography fontWeight={700}>{playerStatus?.status === 'converting' ? 'Making it browser-friendly…' : playerStatus?.status === 'error' ? 'Could not prepare this video' : `Preparing video${playerStatus?.progress ? ` · ${Math.round(playerStatus.progress)}%` : '…'}`}</Typography>

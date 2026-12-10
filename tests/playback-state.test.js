@@ -14,7 +14,7 @@ test('saved playback restores a bounded queue and position without an autoplay f
 });
 
 test('seeking and pauses do not count as listening time', async () => {
-  const { playedDelta, playedRangeSeconds } = await import('../client/src/music/playback-state.mjs');
+  const { playedDelta, playedRangeSeconds } = await import('../client/src/media-progress.mjs');
   assert.equal(playedDelta(4, 5, false), 1);
   assert.equal(playedDelta(4, 120, false), 0);
   assert.equal(playedDelta(4, 5, true), 0);

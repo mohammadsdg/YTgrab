@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { playedDelta, playedRangeSeconds, readSavedSession } from './playback-state.mjs';
+import { readSavedSession } from './playback-state.mjs';
+import { playedDelta, playedRangeSeconds } from '../media-progress.mjs';
 
 const SESSION_KEY = 'ytgrab_music_session';
 
