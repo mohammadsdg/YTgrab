@@ -8,6 +8,7 @@ import '@fontsource/vazirmatn/700.css';
 import App from './App';
 import './styles.css';
 import './product.css';
+import './experience.css';
 
 function Root() {
   const [mode, setMode] = useState(() => localStorage.getItem('ytgrab_theme') || 'dark');
@@ -20,7 +21,7 @@ function Root() {
   const theme = useMemo(() => createTheme({
     palette: {
       mode,
-      primary: { main: '#9b4dff' },
+      primary: { main: mode === 'dark' ? '#c97b64' : '#a64c38' },
       background: mode === 'dark'
         ? { default: '#08080a', paper: '#151419' }
         : { default: '#f7f7f6', paper: '#ffffff' },
