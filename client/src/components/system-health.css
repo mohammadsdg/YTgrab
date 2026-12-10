@@ -1,0 +1,34 @@
+.health-panel {
+  width: min(100%, 840px); margin-bottom: 24px; border-radius: 16px;
+  color: var(--text); background: var(--surface);
+  background: linear-gradient(125deg, color-mix(in srgb,var(--accent) 11%,var(--surface)),color-mix(in srgb,var(--surface) 88%,transparent));
+  border: 1px solid color-mix(in srgb,var(--accent) 22%,var(--line));
+  box-shadow: inset 0 1px 0 #ffffff0d, 0 10px 32px #00000012;
+}
+@supports (backdrop-filter: blur(1px)) { .health-panel { backdrop-filter: blur(14px); } }
+.health-panel > summary { cursor:pointer; display:flex; align-items:center; gap:12px; padding:16px 20px; list-style:none; }
+.health-panel summary::-webkit-details-marker { display:none; }
+.health-panel > summary svg { color:var(--accent); }
+.health-panel > summary svg:last-child { margin-left:auto; transition:transform 180ms; }
+.health-panel[open] > summary svg:last-child { transform:rotate(180deg); }
+.health-inspector { padding:0 clamp(14px, 3vw, 28px) 18px; }
+.metric-selector { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; padding:4px; background:#00000014; border-radius:12px; }
+.metric-selector button { text-align:start; border:0; border-radius:9px; padding:10px clamp(8px,2vw,18px); background:transparent; color:var(--muted); cursor:pointer; transition: background 160ms,color 160ms; }
+.metric-selector button[aria-pressed=true] { color:var(--text); background:color-mix(in srgb,var(--accent) 14%,var(--surface)); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 30%,transparent); }
+.metric-selector span,.metric-selector strong { display:block; }
+.metric-selector strong { font-size:clamp(22px,3vw,32px); line-height:1.3; font-variant-numeric:tabular-nums; }
+.metric-selector i { display:block; height:3px; margin-top:7px; background:var(--line); border-radius:3px; overflow:hidden; }
+.metric-selector i i { margin:0; background:var(--accent); transform-origin:left; transition:transform 240ms; }
+.metric-detail { animation:metric-in 180ms ease-out; padding-block:20px; }
+@keyframes metric-in { from { opacity:.4; transform:translateY(3px); } }
+.metric-caption,.metric-readings div { display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
+.metric-caption output,.metric-readings dt,.health-inspector small,.metric-caption span,.metric-wait { color:var(--muted); font-size:13px; }
+.metric-plot { position:relative; height:92px; margin-block:12px; color:var(--accent); background:repeating-linear-gradient(to top, var(--line) 0 1px, transparent 1px 30px); }
+.metric-plot svg,.metric-plot input { position:absolute; inset:0; width:100%; height:100%; margin:0; }
+.metric-plot input { opacity:0; cursor:crosshair; }
+.metric-plot:focus-within,.health-panel :focus-visible { outline:2px solid var(--focus-ring); outline-offset:2px; }
+.metric-readings { margin:0; }
+.metric-readings div { padding:7px 0; border-bottom:1px solid var(--line); }
+.metric-readings dd { margin:0; text-align:end; font-size:14px; font-variant-numeric:tabular-nums; }
+.metric-activity { margin-bottom:10px; }
+.metric-activity summary { cursor:pointer; padding-block:10px; font-size:14px; }

@@ -18,6 +18,7 @@ export default function SettingsPanel({ mode, setMode, performanceMode, performa
   const size = (bytes) => `${(bytes / 1024 ** 3).toFixed(2)} GB`;
   return <>
         <Typography variant="h4" fontWeight={700} mb={3}>Settings</Typography>
+        <SystemHealth />
         <Paper className="settings-card" elevation={0}>
           <DarkModeRounded />
           <Box flex={1}><Typography fontWeight={700}>Dark mode</Typography><Typography color="text.secondary" variant="body2">Use the dark interface.</Typography></Box>
@@ -50,7 +51,6 @@ export default function SettingsPanel({ mode, setMode, performanceMode, performa
           <Box flex={1}><Typography fontWeight={800}>Sign out</Typography><Typography color="text.secondary" variant="body2">End this browser session.</Typography></Box>
           <Button color="error" startIcon={<LogoutRounded />} onClick={async () => { await api('/api/logout', { method: 'POST' }); setAuth(false); }}>Log out</Button>
         </Paper>
-        <SystemHealth />
         <details className="diagnostics-panel" onToggle={loadDiagnostics}>
           <summary><StorageRounded fontSize="small" /> Server diagnostics</summary>
           {diagnosticsLoading && <Typography color="text.secondary">Checking server…</Typography>}

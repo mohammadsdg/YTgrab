@@ -193,24 +193,7 @@ body:has(.music-player) .MuiSnackbar-root { bottom: 168px !important; }
   *,*::before,*::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
 
-/* System health uses the same quiet surfaces as the rest of Settings. */
-.health-content { padding: 8px 0 18px; }
-.health-muted, .health-resource p, .health-chart-placeholder { color: var(--muted); font-size: 13px; }
-.health-resources { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 22px 0; }
-.health-resource-heading { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
-.health-resource-heading b { font-size: 23px; letter-spacing: -.03em; }
-.health-resource p { min-height: 36px; line-height: 1.4; }
-.health-meter { height: 4px; background: var(--surface-2); border-radius: 4px; overflow: hidden; margin-top: 12px; }
-.health-meter span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
-.health-meter span.warning { background: #d98a54; }
-.health-chart { width: 100%; height: 40px; color: var(--muted); opacity: .7; }
-.health-chart-placeholder { height: 40px; }
-.health-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
-.health-details p { display: flex; justify-content: space-between; gap: 12px; margin: 0; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
-.health-details span { color: var(--muted); }
-.health-details strong { text-align: end; }
-.health-error { color: #dc9164; font-size: 13px; }
-@media (max-width: 700px) { .health-resources { grid-template-columns: 1fr; gap: 18px; } .health-resource p { min-height: 0; } .health-details { grid-template-columns: 1fr; } }
+.health-error { color: #dc9164; }
 .music-song-copy { display: flex; flex-direction: column; min-width: 0; }
 .music-song-mobile-artist { display: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); font-size: 12px; font-weight: 400; }
 @media (max-width: 760px) { .music-song-mobile-artist { display: block; } }
