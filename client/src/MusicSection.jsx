@@ -282,22 +282,13 @@ export default function MusicSection({ api, active, onDownload, onNotice }) {
     onMove={reorder ? movePlaylistTrack : undefined} count={source.length} />;
 
   return <Box className="music-section">
-    <Box className="music-heading"><Box><Typography variant="overline" color="primary">YTGRAB</Typography><Typography variant="h4" fontWeight={800}>Music</Typography></Box><HeadphonesRounded className="music-heading-icon" /></Box>
     <Box className="music-subnav">
-      {[['home', 'Discover'], ['search', 'Search'], ['library', 'Library']].map(([id, label]) => <button key={id} className={view === id ? 'active' : ''} onClick={() => { setView(id); setSelectedList(null); }}>{label}</button>)}
+      {[['home', 'Listen'], ['search', 'Search'], ['library', 'Your library']].map(([id, label]) => <button key={id} className={view === id ? 'active' : ''} onClick={() => { setView(id); setSelectedList(null); }}>{label}</button>)}
     </Box>
 
     {view === 'home' && <>
-      <Box className="music-feature music-feature-personal">
-        {library.recent[0]?.thumbnail && <img className="music-feature-cover" src={library.recent[0].thumbnail} alt="" />}
-        <Box><Typography variant="overline">{library.recent.length ? 'PICK UP WHERE YOU LEFT OFF' : 'YOUR LISTENING SPACE'}</Typography>
-          <Typography variant="h3" fontWeight={800} dir="auto">{library.recent[0]?.title || 'Start with a song.'}</Typography>
-          <Typography color="text.secondary" dir="auto">{library.recent[0]?.artist || 'Search the catalog and make this space yours.'}</Typography>
-          <Button variant="contained" startIcon={library.recent.length ? <PlayArrowRounded /> : <SearchRounded />} onClick={() => library.recent.length ? playSong(library.recent[0], library.recent) : setView('search')}>{library.recent.length ? 'Listen again' : 'Search music'}</Button>
-        </Box>
-      </Box>
-      {!!library.recent.length && <Box className="music-block"><Typography variant="h5" fontWeight={700}>Recently played</Typography><Box className="music-song-list">{library.recent.slice(0, 6).map((song, index) => row(song, index, library.recent))}</Box></Box>}
-      {personalMix.length >= 6 && <Box className="music-mix"><Box className="music-mix-art">{personalMix.slice(0, 3).map((song) => <img key={song.id} src={song.thumbnail} alt="" />)}</Box><Box><Typography variant="overline" color="primary">FROM YOUR LIBRARY</Typography><Typography variant="h6" fontWeight={700}>Your mix</Typography><Typography color="text.secondary" variant="body2">Liked songs and recent listens, shuffled together.</Typography></Box><Button variant="outlined" startIcon={<ShuffleRounded />} onClick={() => playCollection(personalMix, true)}>Play mix</Button></Box>}
+      {!!library.recent.length && <Box className="music-block"><Typography variant="h5" fontWeight={700}>Recently played</Typography>{personalMix.length >= 6 && <Button onClick={() => playCollection(personalMix, true)} startIcon={<ShuffleRounded />}>Shuffle library</Button>}<Box className="music-song-list">{library.recent.slice(0, 6).map((song, index) => row(song, index, library.recent))}</Box></Box>}
+
       {!!library.liked.length && <Box className="music-block"><Box className="music-section-line"><Typography variant="h5" fontWeight={700}>Liked songs</Typography><Button onClick={() => { setView('library'); setSelectedList('liked'); }}>See all</Button></Box><Box className="music-art-grid">{library.liked.slice(0, 6).map((song) => <button key={song.id} className="music-art-card" onClick={() => playSong(song, library.liked)}><img src={song.thumbnail} alt="" /><strong dir="auto">{song.title}</strong><span dir="auto">{song.artist}</span></button>)}</Box></Box>}
       {!!library.playlists.length && <Box className="music-block"><Box className="music-section-line"><Typography variant="h5" fontWeight={700}>Your playlists</Typography><Button onClick={() => setView('library')}>See all</Button></Box><Box className="music-home-playlists">{library.playlists.slice(0, 6).map((list) => <button key={list.id} onClick={() => { setView('library'); setSelectedList(list.id); }}>{list.tracks[0]?.thumbnail ? <img src={list.tracks[0].thumbnail} alt="" /> : <LibraryMusicRounded />}<span><strong dir="auto">{list.name}</strong><small>{list.tracks.length} songs</small></span></button>)}</Box></Box>}
       {!!library.albums.length && <Box className="music-block"><Typography variant="h5" fontWeight={700}>Saved albums</Typography><Box className="music-art-grid">{library.albums.slice(0, 6).map((album) => <button key={album.id} className="music-art-card" onClick={() => openAlbum(album)}>{album.thumbnail ? <img src={album.thumbnail} alt="" /> : <Box className="music-album-placeholder"><LibraryMusicRounded /></Box>}<strong dir="auto">{album.title}</strong><span dir="auto">{album.artist}</span></button>)}</Box></Box>}
@@ -383,6 +374,7 @@ export default function MusicSection({ api, active, onDownload, onNotice }) {
     />, document.body)}
 
     <Menu anchorEl={menu?.anchor || null} open={Boolean(menu)} onClose={() => setMenu(null)}>
+      <MenuItem onClick={() => { toggleLike(menu.song); setMenu(null); }}>{library.liked.some((item) => item.id === menu?.song.id) ? 'Remove from liked songs' : 'Save to liked songs'}</MenuItem>
       <MenuItem onClick={() => { addToQueue(menu.song, true); setMenu(null); onNotice('Playing next.'); }}>Play next</MenuItem>
       <MenuItem onClick={() => { addToQueue(menu.song); setMenu(null); onNotice('Added to queue.'); }}>Add to queue</MenuItem>
       <MenuItem onClick={() => { onDownload(menu.song); setMenu(null); }}>Download best audio</MenuItem>

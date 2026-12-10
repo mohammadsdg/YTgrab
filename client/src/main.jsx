@@ -21,7 +21,7 @@ function Root() {
   const theme = useMemo(() => createTheme({
     palette: {
       mode,
-      primary: { main: mode === 'dark' ? '#c97b64' : '#a64c38' },
+      primary: { main: mode === 'dark' ? '#b181ff' : '#7740c4' },
       background: mode === 'dark'
         ? { default: '#08080a', paper: '#151419' }
         : { default: '#f7f7f6', paper: '#ffffff' },

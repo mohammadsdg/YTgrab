@@ -74,7 +74,7 @@ export default function MusicPlayer({ current, queue, audioRef, streamState, pla
     if (((expanded && panel === 'lyrics') || sidePanel === 'lyrics') && current) onLyrics();
   }, [expanded, panel, sidePanel, current?.id]);
 
-  const openPanel = (name) => { if (window.matchMedia('(max-width: 760px)').matches) { setPanel(name); setExpanded(true); } else { setSidePanel((old) => old === name ? '' : name); } setMoreAnchor(null); };
+  const openPanel = (name) => { if (expanded || window.matchMedia('(max-width: 760px)').matches) { setPanel(name); setExpanded(true); } else { setSidePanel((old) => old === name ? '' : name); } setMoreAnchor(null); };
   const seek = (_event, value) => { onSeek(Number(value)); setSeekDraft(null); };
   const status = streamState === 'preparing' ? 'Preparing audio…' : streamState === 'buffering' ? 'Buffering…' : streamState === 'error' ? 'Playback unavailable' : playing ? 'Playing' : 'Paused';
   const playButton = <IconButton className="np-play" onClick={onToggle} aria-label={streamState === 'preparing' ? 'Cancel preparation' : playing ? 'Pause' : 'Play'}>
@@ -88,7 +88,7 @@ export default function MusicPlayer({ current, queue, audioRef, streamState, pla
         <Box className="music-player-progress"><span style={{ width: `${duration ? Math.min(100, elapsed / duration * 100) : 0}%` }} /></Box>
         <button className="music-player-identity" onClick={() => { setPanel(''); setExpanded(true); }} aria-label="Open now playing">
           <img src={current.thumbnail || `/api/thumbnail/${current.id}`} alt="" />
-          <span><strong dir="auto">{current.title}</strong><small dir="auto">{current.artist}</small></span>
+          <span><strong dir="auto">{current.title}</strong><small dir="auto">{['preparing', 'buffering', 'error'].includes(streamState) ? status : current.artist}</small></span>
         </button>
         <Box className="music-player-primary">
           <Tooltip title="Previous"><IconButton onClick={onPrevious} aria-label="Previous song"><SkipPreviousRounded /></IconButton></Tooltip>
@@ -118,7 +118,9 @@ export default function MusicPlayer({ current, queue, audioRef, streamState, pla
       <Dialog open={expanded} onClose={() => { setExpanded(false); setPanel(''); }} fullScreen PaperProps={{ className: 'now-playing' }}>
         <Box className="np-backdrop" style={{ backgroundImage: `linear-gradient(120deg, rgba(9,7,17,.86), rgba(9,7,17,.97)), url("${current.thumbnail || `/api/thumbnail/${current.id}`}")` }} />
         <Box className="np-shell">
-          <Box className="np-header" onTouchStart={(event) => { touchStart.current = event.touches[0]?.clientY; }} onTouchEnd={(event) => { if (touchStart.current != null && event.changedTouches[0]?.clientY - touchStart.current > 75) { setExpanded(false); setPanel(''); } touchStart.current = null; }}><Button startIcon={<KeyboardArrowDownRounded />} onClick={() => setExpanded(false)}>Back</Button><Box><span>NOW PLAYING</span><strong dir="auto">{current.artist}</strong></Box><IconButton onClick={() => setExpanded(false)} aria-label="Close now playing" title="Close now playing"><CloseRounded /></IconButton></Box>
+          <Box className="np-header" onTouchStart={(event) => { touchStart.current = event.touches[0]?.clientY; }} onTouchEnd={(event) => { if (touchStart.current != null && event.changedTouches[0]?.clientY - touchStart.current > 75) { setExpanded(false); setPanel(''); } touchStart.current = null; }}><IconButton aria-label="Close now playing" onClick={() => { setExpanded(false); setPanel(''); }}><KeyboardArrowDownRounded /></IconButton>
+            <span>Now playing</span>
+            <IconButton aria-label="Track options" onClick={(event) => setMoreAnchor(event.currentTarget)}><MoreHorizRounded /></IconButton></Box>
           <Box className="np-main">
             <Box className="np-art-column">
               <img className="np-art" src={current.thumbnail || `/api/thumbnail/${current.id}`} alt="Album artwork" />
@@ -127,7 +129,7 @@ export default function MusicPlayer({ current, queue, audioRef, streamState, pla
               <Box className="np-controls"><IconButton className={shuffle ? 'selected' : ''} onClick={onShuffle} aria-label="Shuffle" aria-pressed={shuffle}><ShuffleRounded /></IconButton><IconButton onClick={onPrevious} aria-label="Previous song"><SkipPreviousRounded /></IconButton>{playButton}<IconButton onClick={onNext} aria-label="Next song"><SkipNextRounded /></IconButton><IconButton className={repeat !== 'off' ? 'selected' : ''} onClick={onRepeat} aria-label="Repeat" aria-pressed={repeat !== 'off'}>{repeat === 'one' ? <RepeatOneRounded /> : <RepeatRounded />}</IconButton></Box>
               <Box className="np-secondary"><Box className="np-volume"><IconButton onClick={onMute} aria-label={muted ? 'Unmute' : 'Mute'}>{muted ? <VolumeOffRounded /> : <VolumeUpRounded />}</IconButton><Slider min={0} max={1} step={0.01} value={muted ? 0 : volume} onChange={(_event, value) => onVolume(Number(value))} aria-label="Volume" /></Box><Button onClick={(event) => setSpeedAnchor(event.currentTarget)}>{rate}× speed</Button><IconButton onClick={(event) => setSleepAnchor(event.currentTarget)} aria-label="Sleep timer" title="Sleep timer" className={sleep ? 'selected' : ''}><BedtimeRounded /></IconButton><IconButton onClick={onAddPlaylist} aria-label="Add to playlist" title="Add to playlist"><PlaylistAddRounded /></IconButton><IconButton onClick={() => onDownload(current)} aria-label="Download audio" title="Download audio"><DownloadRounded /></IconButton></Box>
               <Box className="np-mobile-actions"><Button startIcon={<LyricsRounded />} onClick={() => setPanel(panel === 'lyrics' ? '' : 'lyrics')}>Lyrics</Button><Button startIcon={<PlaylistPlayRounded />} onClick={() => setPanel(panel === 'queue' ? '' : 'queue')}>Up next</Button></Box>
-              <Typography className="np-status" variant="caption">{status}{sleep ? ` · Sleep ${sleep === 'track' ? 'after this song' : 'timer on'}` : ''}</Typography>
+              {(sleep || ['preparing', 'buffering', 'error'].includes(streamState)) && <Typography className="np-status" variant="caption">{status}{sleep ? ` · Sleep ${sleep === 'track' ? 'after this song' : 'timer on'}` : ''}</Typography>}
             </Box>
             {panel && <Box className="np-mobile-panel"><Button className="np-panel-back" startIcon={<KeyboardArrowDownRounded />} onClick={() => setPanel('')}>Now playing</Button>            <Box className="np-side"><Box className="np-tabs" role="tablist" aria-label="Now playing panels">{[['lyrics', 'Lyrics', LyricsRounded], ['queue', 'Up next', PlaylistPlayRounded], ['details', 'Details', GraphicEqRounded]].map(([id, label, Icon]) => <button key={id} role="tab" aria-selected={panel === id} className={panel === id ? 'active' : ''} onClick={() => setPanel(id)}><Icon fontSize="small" />{label}</button>)}</Box>
               <Box className="np-panel" role="tabpanel">
@@ -140,7 +142,7 @@ export default function MusicPlayer({ current, queue, audioRef, streamState, pla
         </Box>
       </Dialog>
 
-      <Menu anchorEl={moreAnchor} open={Boolean(moreAnchor)} onClose={() => setMoreAnchor(null)}><MenuItem onClick={() => openPanel('lyrics')}>Lyrics</MenuItem><MenuItem onClick={() => openPanel('queue')}>Up next</MenuItem><MenuItem onClick={() => openPanel('details')}>Track details</MenuItem><MenuItem onClick={() => { setSpeedAnchor(moreAnchor); setMoreAnchor(null); }}>Playback speed</MenuItem><MenuItem onClick={() => { setMoreAnchor(null); onLike(); }}>{liked ? 'Unlike song' : 'Like song'}</MenuItem><MenuItem onClick={() => { setMoreAnchor(null); onAddPlaylist(); }}>Add to playlist</MenuItem><MenuItem onClick={() => { setMoreAnchor(null); onDownload(current); }}>Download audio</MenuItem></Menu>
+      <Menu anchorEl={moreAnchor} open={Boolean(moreAnchor)} onClose={() => setMoreAnchor(null)}><MenuItem onClick={() => openPanel('lyrics')}>Lyrics</MenuItem><MenuItem onClick={() => openPanel('queue')}>Up next</MenuItem><MenuItem onClick={() => openPanel('details')}>Track details</MenuItem><MenuItem onClick={() => { setSleepAnchor(moreAnchor); setMoreAnchor(null); }}>Sleep timer</MenuItem><MenuItem onClick={() => { setSpeedAnchor(moreAnchor); setMoreAnchor(null); }}>Playback speed</MenuItem><MenuItem onClick={() => { setMoreAnchor(null); onLike(); }}>{liked ? 'Unlike song' : 'Like song'}</MenuItem><MenuItem onClick={() => { setMoreAnchor(null); onAddPlaylist(); }}>Add to playlist</MenuItem><MenuItem onClick={() => { setMoreAnchor(null); onDownload(current); }}>Download audio</MenuItem></Menu>
       <Menu anchorEl={speedAnchor} open={Boolean(speedAnchor)} onClose={() => setSpeedAnchor(null)}>{rates.map((value) => <MenuItem key={value} selected={rate === value} onClick={() => { onRate(value); setSpeedAnchor(null); }}>{value}×</MenuItem>)}</Menu>
       <Menu anchorEl={sleepAnchor} open={Boolean(sleepAnchor)} onClose={() => setSleepAnchor(null)}>{[[0, 'Off'], [15, '15 minutes'], [30, '30 minutes'], [60, '60 minutes'], ['track', 'After this song']].map(([value, label]) => <MenuItem key={value} onClick={() => { onSleep(value); setSleepAnchor(null); }}>{label}</MenuItem>)}</Menu>
     </>}
