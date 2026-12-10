@@ -333,7 +333,7 @@ export default function useMusicPlayback({ api, active, onNotice, onPlayed }) {
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [active, current, queue, shuffle, repeat, duration]);
+  }, [active, current, queue, shuffle, repeat, duration, stream, sleep]);
 
   useEffect(() => {
     if (!current || !('mediaSession' in navigator) || !('MediaMetadata' in window)) return;
@@ -357,7 +357,7 @@ export default function useMusicPlayback({ api, active, onNotice, onPlayed }) {
         catch { /* ignore unsupported actions */ }
       }
     };
-  }, [current, playing, queue, shuffle, repeat, duration]);
+  }, [current, playing, queue, shuffle, repeat, duration, stream, sleep]);
 
   useEffect(() => {
     if (!current || !('mediaSession' in navigator) || !Number.isFinite(duration) || duration <= 0) return;
