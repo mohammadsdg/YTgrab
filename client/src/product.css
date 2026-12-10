@@ -197,3 +197,33 @@ body:has(.music-player) .MuiSnackbar-root { bottom: 168px !important; }
 .music-song-copy { display: flex; flex-direction: column; min-width: 0; }
 .music-song-mobile-artist { display: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); font-size: 12px; font-weight: 400; }
 @media (max-width: 760px) { .music-song-mobile-artist { display: block; } }
+
+
+/* Quiet glass surfaces keep the artwork and content in the foreground. */
+.sidebar,.app-sidebar,.desktop-sidebar,.topbar,.mobile-dock {
+  background: color-mix(in srgb, var(--surface) 76%, transparent);
+  backdrop-filter: blur(24px) saturate(135%);
+  -webkit-backdrop-filter: blur(24px) saturate(135%);
+  border-color: color-mix(in srgb, var(--line) 55%, transparent);
+}
+.video-card {
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  backdrop-filter: blur(18px) saturate(125%);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+  border: 1px solid color-mix(in srgb, var(--line) 50%, transparent);
+  border-radius: 16px;
+  overflow: hidden;
+  transition: background .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+.video-card:hover { background: color-mix(in srgb, var(--surface-2) 85%, transparent); box-shadow: 0 16px 38px rgba(10,5,21,.2); transform: translateY(-2px); }
+.music-player,.music-side-panel { backdrop-filter: blur(26px) saturate(135%); -webkit-backdrop-filter: blur(26px) saturate(135%); }
+.music-block { margin-top: 24px; }
+.music-song { min-height: 58px; }
+.music-moods button { min-width: 0; }
+@media (max-width: 760px) {
+  .music-subnav { gap: 18px; }
+  .music-block { margin-top: 20px; }
+  .video-card { border-radius: 14px; }
+  .np-secondary,.np-controls > button:first-child,.np-controls > button:last-child { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .video-card { transition: none; } }
