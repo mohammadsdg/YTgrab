@@ -8,10 +8,10 @@ export function time(value) {
 
 export default function SongRow({ song, index, current, playing, liked, onPlay, onArtist, onLike, onDownload, onMenu, onMove, count }) {
   return <Box className={`music-song ${current?.id === song.id ? 'selected' : ''} ${onMove ? 'reorderable' : ''}`}>
-    <button className="music-song-main" onClick={() => onPlay(song)} aria-label={`Play ${song.title}`}>
+    <button className="music-song-main" onClick={() => onPlay(song)} aria-label={`${current?.id === song.id && playing ? 'Pause' : 'Play'} ${song.title}`}>
       <span className="music-song-number">{current?.id === song.id && playing ? '♫' : index + 1}</span>
       <img src={song.thumbnail} alt="" loading="lazy" />
-      <span className="music-song-title" dir="auto">{song.title}</span>
+      <span className="music-song-copy"><span className="music-song-title" dir="auto">{song.title}</span><span className="music-song-mobile-artist" dir="auto">{song.artist}</span></span>
     </button>
     <button className="music-song-artist" dir="auto" disabled={!song.artistId} onClick={() => onArtist(song.artistId, song.artist)}>{song.artist}</button>
     <span className="music-song-time">{time(song.duration)}</span>

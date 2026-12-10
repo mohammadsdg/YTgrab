@@ -200,3 +200,6 @@ body:has(.music-player) .MuiSnackbar-root { bottom: 168px !important; }
 .health-details strong { text-align: end; }
 .health-error { color: #dc9164; font-size: 13px; }
 @media (max-width: 700px) { .health-resources { grid-template-columns: 1fr; gap: 18px; } .health-resource p { min-height: 0; } .health-details { grid-template-columns: 1fr; } }
+.music-song-copy { display: flex; flex-direction: column; min-width: 0; }
+.music-song-mobile-artist { display: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); font-size: 12px; font-weight: 400; }
+@media (max-width: 760px) { .music-song-mobile-artist { display: block; } }
