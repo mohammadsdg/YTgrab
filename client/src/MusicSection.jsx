@@ -408,7 +408,7 @@ export default function MusicSection({ api, active, files = [], onOpenDownloads,
     </Box>}
 
     {createPortal(<MusicPlayer
-      current={current} queue={queue} audioRef={audioRef} streamState={streamState} playing={playing}
+      current={current} artworkGlow={artworkPalette[0]} queue={queue} audioRef={audioRef} streamState={streamState} playing={playing}
       elapsed={elapsed} duration={duration} shuffle={shuffle} repeat={repeat} rate={rate} volume={volume} muted={muted} sleep={sleep}
       lyrics={lyrics} lyricsLoading={lyricsLoading} lyricsOffset={lyricsOffsets[current?.id] || 0}
       liked={Boolean(current && library.liked.some((item) => item.id === current.id))}
