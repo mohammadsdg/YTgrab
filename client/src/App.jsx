@@ -390,7 +390,7 @@ export default function App({ mode, setMode }) {
       </>}
       <Box sx={{ display: tab === 'music' && !channelPage ? 'block' : 'none' }}>
         {musicMounted && <Suspense fallback={<Box className="music-loading">Opening music…</Box>}><MusicSection api={api} active={tab === 'music' && !channelPage}
-          onPlayerArtist={(id, name) => navigateTab('music', { owner: 'musicView', musicView: { view: 'artist', id, name } })} onNotice={setNotice} onDownload={(track) => startDownload({ ...track, channel: track.artist, channelId: track.artistId }, 'audio')} /></Suspense>}
+          files={files} onOpenDownloads={() => navigateTab('downloads')} onPlayerArtist={(id, name) => navigateTab('music', { owner: 'musicView', musicView: { view: 'artist', id, name } })} onNotice={setNotice} onDownload={(track) => startDownload({ ...track, channel: track.artist, channelId: track.artistId }, 'audio')} /></Suspense>}
       </Box>
     </Box>
 

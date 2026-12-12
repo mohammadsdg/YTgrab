@@ -21,7 +21,7 @@ const moods = [
   ['Acoustic', 'acoustic songs']
 ];
 
-export default function MusicSection({ api, active, onDownload, onNotice, onPlayerArtist }) {
+export default function MusicSection({ api, active, files = [], onOpenDownloads, onDownload, onNotice, onPlayerArtist }) {
   const [destination, openDestination, goBack] = useDestination('musicView');
   const view = destination?.view || 'home';
   const selectedList = destination?.list;
@@ -302,6 +302,7 @@ export default function MusicSection({ api, active, onDownload, onNotice, onPlay
   const searchArtists = searchFilter === 'all' || searchFilter === 'artists' ? results.artists : [];
   const searchAlbums = searchFilter === 'all' || searchFilter === 'albums' ? results.albums : [];
   const searchPlaylists = searchFilter === 'all' || searchFilter === 'playlists' ? matchingPlaylists : [];
+  const recentAudioDownloads = files.filter((file) => file.quality === 'audio' || /\.(m4a|mp3|aac|opus|ogg)$/i.test(file.name)).slice(0, 6);
   const row = (song, index, source, reorder = false) => <SongRow key={song.id} {...{ song, index, current, playing }}
     liked={library.liked.some((item) => item.id === song.id)} onPlay={(item) => playSong(item, source)}
     onArtist={openArtist} onLike={toggleLike} onDownload={onDownload}
@@ -315,6 +316,8 @@ export default function MusicSection({ api, active, onDownload, onNotice, onPlay
     </Box><button className={`music-search-trigger ${view === 'search' ? 'active' : ''}`} onClick={() => setView('search')} aria-label="Search music"><SearchRounded fontSize="small" /><span>Search music</span></button></Box>
 
     {view === 'home' && <>
+      <h1 className="music-home-greeting">{new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 18 ? 'Good afternoon' : 'Good evening'}</h1>
+      {!!personalMix.length && <section className="music-quick-picks"><h2>Quick picks</h2><div>{personalMix.slice(0, 6).map((song) => <button key={song.id} onClick={() => playSong(song, personalMix)}><img src={song.thumbnail} alt="" /><span dir="auto">{song.title}</span><PlayArrowRounded /></button>)}</div></section>}
       {featuredSong && <section className="music-listening-spotlight" style={{ '--spotlight-art': `url("${featuredSong.thumbnail}")` }} aria-label={library.recent.length ? 'Continue listening' : 'Start listening'}>
         <img className="music-listening-cover" src={featuredSong.thumbnail} alt="" />
         <div className="music-listening-copy">
@@ -328,6 +331,7 @@ export default function MusicSection({ api, active, onDownload, onNotice, onPlay
 
       {!!library.liked.length && <Box className="music-block"><Box className="music-section-line"><Typography variant="h5" fontWeight={700}>Liked songs</Typography><Button onClick={() => { setSelectedList('liked'); }}>See all</Button></Box><Box className="music-art-grid">{library.liked.slice(0, 6).map((song) => <button key={song.id} className="music-art-card" onClick={() => playSong(song, library.liked)}><img src={song.thumbnail} alt="" /><strong dir="auto">{song.title}</strong><span dir="auto">{song.artist}</span></button>)}</Box></Box>}
       {!!library.playlists.length && <Box className="music-block"><Box className="music-section-line"><Typography variant="h5" fontWeight={700}>Your playlists</Typography><Button onClick={() => setView('library')}>See all</Button></Box><Box className="music-home-playlists">{library.playlists.slice(0, 6).map((list) => <button key={list.id} onClick={() => { setSelectedList(list.id); }}>{list.tracks[0]?.thumbnail ? <img src={list.tracks[0].thumbnail} alt="" /> : <LibraryMusicRounded />}<span><strong dir="auto">{list.name}</strong><small>{list.tracks.length} songs</small></span></button>)}</Box></Box>}
+      {!!recentAudioDownloads.length && <Box className="music-block"><Box className="music-section-line"><Typography variant="h5" fontWeight={700}>Recent downloads</Typography><Button onClick={onOpenDownloads}>See all</Button></Box><Box className="music-downloads-row">{recentAudioDownloads.map((file) => <button key={file.name} onClick={onOpenDownloads}>{file.thumbnail ? <img src={file.thumbnail} alt="" /> : <LibraryMusicRounded />}<strong dir="auto">{file.title || file.name}</strong><span dir="auto">{file.channel || 'Saved music'}</span></button>)}</Box></Box>}
       {!!library.albums.length && <Box className="music-block"><Typography variant="h5" fontWeight={700}>Saved albums</Typography><Box className="music-art-grid">{library.albums.slice(0, 6).map((album) => <button key={album.id} className="music-art-card" onClick={() => openAlbum(album)}>{album.thumbnail ? <img src={album.thumbnail} alt="" /> : <Box className="music-album-placeholder"><LibraryMusicRounded /></Box>}<strong dir="auto">{album.title}</strong><span dir="auto">{album.artist}</span></button>)}</Box></Box>}
       {!!library.artists.length && <Box className="music-block"><Typography variant="h5" fontWeight={700}>Artists you follow</Typography><Box className="music-artists">{library.artists.map((artist) => <button key={artist.id} onClick={() => openArtist(artist.id, artist.name)}><Avatar src={artist.image} /><span dir="auto">{artist.name}</span></button>)}</Box></Box>}
       <Box className="music-block"><Typography variant="h5" fontWeight={700}>Explore a sound</Typography><Box className="music-moods">{moods.map(([name, term]) => <button key={name} onClick={() => search(term)}>{name}<SearchRounded fontSize="small" /></button>)}</Box></Box>

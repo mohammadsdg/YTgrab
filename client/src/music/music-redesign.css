@@ -1,5 +1,26 @@
 /* Music: artwork sets the atmosphere; controls remain quiet and tactile. */
 .music-navigation { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.music-home-greeting { margin: 0 0 18px; font-size: clamp(24px,3vw,34px); font-weight: 750; letter-spacing: -.04em; }
+.music-quick-picks { margin-bottom: 30px; }
+.music-quick-picks h2 { margin: 0 0 12px; font-size: 19px; }
+.music-quick-picks > div { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 9px; }
+.music-quick-picks button { min-width: 0; height: 62px; display: flex; align-items: center; gap: 12px; overflow: hidden; padding: 0 12px 0 0; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; background: rgba(255,255,255,.065); color: #f5f3ff; text-align: start; cursor: pointer; }
+.music-quick-picks button:hover { background: rgba(255,255,255,.13); }
+.music-quick-picks img { width: 62px; height: 62px; flex: 0 0 62px; object-fit: cover; }
+.music-quick-picks span { min-width: 0; flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; font-weight: 650; }
+.music-quick-picks button svg { flex: 0 0 auto; color: #bd8bf1; }
+.music-downloads-row { display: flex; gap: 15px; overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x proximity; }
+.music-downloads-row button { min-width: 0; flex: 0 0 155px; display: flex; flex-direction: column; border: 0; padding: 0; background: none; color: #f5f3ff; text-align: start; cursor: pointer; scroll-snap-align: start; }
+.music-downloads-row img,.music-downloads-row button > svg { width: 100%; aspect-ratio: 1; border-radius: 9px; object-fit: cover; background: rgba(255,255,255,.07); }
+.music-downloads-row strong,.music-downloads-row span { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.music-downloads-row strong { margin-top: 8px; font-size: 13px; }.music-downloads-row span { color: #a79fc2; font-size: 12px; }
+.music-row-play { display: none !important; }
+.music-song:hover .music-row-index { display: none; }
+.music-song:hover .music-row-play { display: block !important; }
+.music-row-equalizer { height: 16px; display: inline-flex; align-items: center; justify-content: center; gap: 2px; color: #bd8bf1; }
+.music-row-equalizer i { width: 3px; height: 6px; border-radius: 2px; background: currentColor; animation: music-bars .75s ease-in-out infinite alternate; }
+.music-row-equalizer i:nth-child(2) { animation-delay: .2s; }.music-row-equalizer i:nth-child(3) { animation-delay: .4s; }
+@keyframes music-bars { to { height: 15px; } }
 .music-search-trigger { min-height: 45px; display: inline-flex; align-items: center; gap: 8px; padding: 0 16px; border: 1px solid rgba(255,255,255,.1); border-radius: 999px; background: rgba(255,255,255,.06); color: #d9d4e4; cursor: pointer; }
 .music-search-trigger.active,.music-search-trigger:hover { color: white; background: rgba(168,85,247,.22); }
 .music-search-filters { display: flex; gap: 8px; overflow-x: auto; margin: -8px 0 26px; padding-bottom: 5px; }
@@ -95,6 +116,10 @@
 :root[data-theme='light'] .music-home-playlists button,:root[data-theme='light'] .music-moods button,:root[data-theme='light'] .music-library-grid button,:root[data-theme='light'] .music-search-view .MuiOutlinedInput-root { background: #eae8ed; color: #242128; }
 @media (max-width: 1050px) { .music-home-playlists { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width: 760px) {
+  .music-quick-picks > div { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .music-quick-picks button { height: 54px; }.music-quick-picks img { width: 54px; height: 54px; flex-basis: 54px; }
+  .music-quick-picks span { font-size: 11px; }.music-quick-picks button svg { display: none; }
+  .music-downloads-row button { flex-basis: 38%; }
   .music-search-trigger { width: 45px; min-width: 45px; justify-content: center; padding: 0; }
   .music-search-trigger span { display: none; }
   .music-navigation .music-subnav { width: auto; flex: 1; }
@@ -128,3 +153,4 @@
 @media (max-width: 380px) { .music-listening-cover { width: 78px; } .music-listening-spotlight { gap: 12px; padding: 14px; } .music-listening-copy h2 { font-size: 17px; } }
 @media (prefers-reduced-motion: reduce) { .music-subnav button { transition: none; } }
 @media (prefers-reduced-motion: reduce) { .music-search-skeletons span { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .music-row-equalizer i { animation: none; height: 11px; } }
