@@ -13,6 +13,7 @@ import MusicPlayer from './music/MusicPlayer';
 import SongRow, { time } from './music/MusicSongRow';
 import useMusicPlayback from './music/useMusicPlayback';
 import useArtworkPalette from './music/useArtworkPalette';
+import { cleanTrack } from './music/metadata.mjs';
 
 const emptyLibrary = { liked: [], artists: [], albums: [], playlists: [], recent: [] };
 const moods = [
@@ -71,7 +72,7 @@ export default function MusicSection({ api, active, files = [], onOpenDownloads,
   useEffect(() => {
     if (!active || loaded) return;
     api('/api/music/library').then(({ library: saved, revision }) => {
-      const next = { ...emptyLibrary, ...saved };
+      const next = { ...emptyLibrary, ...saved, liked: (saved?.liked || []).map(cleanTrack), recent: (saved?.recent || []).map(cleanTrack), playlists: (saved?.playlists || []).map((list) => ({ ...list, tracks: (list.tracks || []).map(cleanTrack) })) };
       libraryRef.current = next;
       serverLibraryRef.current = next;
       libraryRevisionRef.current = revision || 0;
@@ -85,7 +86,7 @@ export default function MusicSection({ api, active, files = [], onOpenDownloads,
     setHomeLoaded(true);
     setHomeLoading(true);
     api('/api/music/search?q=music&type=songs')
-      .then((data) => setHomeSongs(data.items || []))
+      .then((data) => setHomeSongs((data.items || []).map(cleanTrack)))
       .catch((error) => onNotice(error.message))
       .finally(() => setHomeLoading(false));
   }, [active, loaded, homeLoaded]);
@@ -142,7 +143,7 @@ export default function MusicSection({ api, active, files = [], onOpenDownloads,
     const next = { songs: [], artists: [], albums: [] };
     const attempts = await Promise.allSettled(['songs', 'artists', 'albums'].map((type) =>
       api(`/api/music/search?q=${encodeURIComponent(value)}&type=${type}`, { signal: controller.signal }).then((data) => {
-        next[type] = data.items || [];
+        next[type] = type === 'songs' ? (data.items || []).map(cleanTrack) : data.items || [];
         if (request === searchRequestRef.current) setResults({ ...next });
         return data;
       })
@@ -178,7 +179,7 @@ export default function MusicSection({ api, active, files = [], onOpenDownloads,
     setArtistPage({ artist: { id, name: fallbackName || 'Artist', image: `/api/channel-avatar/${id}` }, songs: [] });
     setArtistReleases(null);
     setArtistLoading(true);
-    try { const data = await api(`/api/music/artists/${encodeURIComponent(id)}`); if (request === artistRequestRef.current) setArtistPage(data); }
+    try { const data = await api(`/api/music/artists/${encodeURIComponent(id)}`); if (request === artistRequestRef.current) setArtistPage({ ...data, songs: (data.songs || []).map(cleanTrack) }); }
     catch (error) { if (request === artistRequestRef.current) onNotice(error.message); }
     finally { if (request === artistRequestRef.current) setArtistLoading(false); }
     api(`/api/music/artists/${encodeURIComponent(id)}/releases`)
@@ -191,7 +192,7 @@ export default function MusicSection({ api, active, files = [], onOpenDownloads,
     setAlbumLoading(true);
     try {
       const data = await api(`/api/music/albums/${encodeURIComponent(album.id)}`);
-      if (request === albumRequestRef.current) setAlbumPage({ ...data, songs: data.songs.map((song) => ({ ...song, album: song.album || data.album.title })) });
+      if (request === albumRequestRef.current) setAlbumPage({ ...data, songs: data.songs.map((song) => cleanTrack({ ...song, album: song.album || data.album.title })) });
     }
     catch (error) { if (request === albumRequestRef.current) onNotice(error.message); }
     finally { if (request === albumRequestRef.current) setAlbumLoading(false); }
@@ -209,11 +210,15 @@ export default function MusicSection({ api, active, files = [], onOpenDownloads,
       : [artist, ...old.artists]
   }));
 
-  const toggleLike = (song) => updateLibrary((old) => ({ ...old,
-    liked: old.liked.some((item) => item.id === song.id)
-      ? old.liked.filter((item) => item.id !== song.id)
-      : [song, ...old.liked]
-  }));
+  const toggleLike = (song) => {
+    const alreadyLiked = libraryRef.current.liked.some((item) => item.id === song.id);
+    updateLibrary((old) => ({ ...old,
+      liked: old.liked.some((item) => item.id === song.id)
+        ? old.liked.filter((item) => item.id !== song.id)
+        : [song, ...old.liked]
+    }));
+    onNotice(alreadyLiked ? 'Removed from liked songs.' : 'Added to liked songs.');
+  };
 
   const toggleSaveAlbum = (album) => updateLibrary((old) => ({ ...old,
     albums: old.albums.some((item) => item.id === album.id)
@@ -228,7 +233,7 @@ export default function MusicSection({ api, active, files = [], onOpenDownloads,
     setLyricsOffsets, audioRef, prepare, playSong, playCollection, toggleShuffle, cycleRepeat,
     playQueue, step, moveQueue, removeQueue, addToQueue, clearUpcoming, showLyrics, seek, closePlayer,
     setSleepTimer, cancelPreparation
-  } = useMusicPlayback({ api, active, onNotice, onPlayed: (song) => updateLibrary((old) => ({
+  } = useMusicPlayback({ api, active, onNotice, onToggleLike: toggleLike, onPlayed: (song) => updateLibrary((old) => ({
     ...old, recent: [song, ...old.recent.filter((item) => item.id !== song.id)].slice(0, 100)
   })) });
   const artworkPalette = useArtworkPalette(current);

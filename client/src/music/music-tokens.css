@@ -20,6 +20,7 @@
   --music-ease: cubic-bezier(.2,.8,.2,1);
   --music-fast: 180ms;
   --music-slow: 280ms;
+  font-family: Inter, Vazirmatn, system-ui, sans-serif;
   color: var(--music-text);
 }
 .music-glass { background: var(--music-glass-solid); border: 1px solid var(--music-border); box-shadow: inset 0 1px rgba(255,255,255,.09),var(--music-shadow); }

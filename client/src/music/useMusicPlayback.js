@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { readSavedSession } from './playback-state.mjs';
 import { playedDelta, playedRangeSeconds } from '../media-progress.mjs';
+import { cleanTrack, trackDuration } from './metadata.mjs';
 
 const SESSION_KEY = 'ytgrab_music_session';
 
-export default function useMusicPlayback({ api, active, onNotice, onPlayed }) {
+export default function useMusicPlayback({ api, active, onNotice, onPlayed, onToggleLike }) {
   const [session] = useState(() => readSavedSession(localStorage));
   const [queue, setQueue] = useState(session.queue || []);
-  const [current, setCurrent] = useState(session.current || null);
+  const [current, setCurrent] = useState(cleanTrack(session.current) || null);
   const [stream, setStream] = useState('');
   const [streamState, setStreamState] = useState('idle');
   const [playing, setPlaying] = useState(false);
@@ -111,7 +112,7 @@ export default function useMusicPlayback({ api, active, onNotice, onPlayed }) {
 
   const startTrack = (song) => {
     if (!song) return;
-    setCurrent(song); setElapsed(0); setDuration(song.duration || 0);
+    setCurrent(cleanTrack(song)); setElapsed(0); setDuration(trackDuration(song));
     resumePositionRef.current = 0;
     listenedRef.current = { id: song.id, seconds: 0, last: 0, recorded: false };
     setLyrics(null); setLyricsLoading(false);
@@ -230,7 +231,7 @@ export default function useMusicPlayback({ api, active, onNotice, onPlayed }) {
     const audio = event.currentTarget;
     const seconds = audio.currentTime;
     setElapsed(seconds);
-    if (Number.isFinite(audio.duration)) setDuration(audio.duration);
+    setDuration(trackDuration(current, audio));
     const progress = listenedRef.current;
     if (!current || progress.id !== current.id) return;
     const delta = playedDelta(progress.last, seconds, audio.paused);
@@ -329,12 +330,14 @@ export default function useMusicPlayback({ api, active, onNotice, onPlayed }) {
       if (event.code === 'Space') { event.preventDefault(); requestPlayback((value) => !value); }
       if (event.code === 'ArrowRight') seek((audioRef.current?.currentTime || 0) + 5);
       if (event.code === 'ArrowLeft') seek((audioRef.current?.currentTime || 0) - 5);
+      if (event.code === 'KeyM') setMuted((value) => !value);
+      if (event.code === 'KeyL') onToggleLike?.(current);
       if (event.code === 'KeyN') step(1);
       if (event.code === 'KeyP') step(-1);
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [active, current, queue, shuffle, repeat, duration, stream, sleep]);
+  }, [active, current, queue, shuffle, repeat, duration, stream, sleep, onToggleLike]);
 
   useEffect(() => {
     if (!current || !('mediaSession' in navigator) || !('MediaMetadata' in window)) return;

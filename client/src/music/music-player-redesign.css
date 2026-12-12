@@ -1,4 +1,4 @@
-.now-playing.now-playing { background: #0b0816; color: #f5f3ff; }
+.now-playing.now-playing { background: #0b0816; color: #f5f3ff; font-family: Inter,Vazirmatn,system-ui,sans-serif; }
 .now-playing .np-backdrop { inset: -10%; background-position: center; background-size: cover; filter: blur(80px); opacity: .31; }
 .now-playing .np-header { border-color: rgba(255,255,255,.09); }
 .now-playing .np-main { min-height: 0; grid-template-columns: minmax(320px, .92fr) minmax(350px, 1fr); gap: clamp(24px,4vw,70px); padding: clamp(20px,3vw,44px); }
