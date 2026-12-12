@@ -64,6 +64,7 @@ body .unified-shell .video-card .video-copy { padding:12px 0 0; }
 .unified-shell .video-card .video-title { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; min-height:2.8em; color:#f5f3ff; font-size:15px; font-weight:700; line-height:1.4; }
 .unified-shell .video-meta-row { display:flex; align-items:center; justify-content:space-between; margin-top:4px; }
 .unified-shell .video-card .channel-link { color:#b8b0d6; font-size:13px; }
+.unified-shell .video-meta { min-width:0; overflow:hidden; color:#b8b0d6; font-size:13px; text-overflow:ellipsis; white-space:nowrap; }
 .unified-shell .video-card .video-more { width:32px; height:32px; color:#b8b0d6; opacity:0; }
 .unified-shell .video-card:hover .video-more,.unified-shell .video-card:focus-within .video-more { opacity:1; }
 .unified-shell .page-heading { margin-bottom:18px; }

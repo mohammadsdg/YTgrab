@@ -71,7 +71,7 @@ export default function MusicSection({ api, active, files = [], subscriptions = 
   const [renameName, setRenameName] = useState('');
   const [menu, setMenu] = useState(null);
   useEffect(() => {
-    if (!active || loaded) return;
+    if (loaded) return;
     api('/api/music/library').then(({ library: saved, revision }) => {
       const next = { ...emptyLibrary, ...saved, liked: (saved?.liked || []).map(cleanTrack), recent: (saved?.recent || []).map(cleanTrack), playlists: (saved?.playlists || []).map((list) => ({ ...list, tracks: (list.tracks || []).map(cleanTrack) })) };
       libraryRef.current = next;
@@ -80,7 +80,7 @@ export default function MusicSection({ api, active, files = [], subscriptions = 
       setLibrary(next);
       setLoaded(true);
     }).catch((error) => { onNotice(error.message); setLoaded(true); });
-  }, [active, loaded]);
+  }, [loaded]);
 
   useEffect(() => {
     if (!active || !loaded || homeLoaded || library.recent.length || library.liked.length) return;
@@ -244,16 +244,19 @@ export default function MusicSection({ api, active, files = [], subscriptions = 
     const selectVideoItem = (event) => { const track = asTrack(event.detail); if (track?.id) { window.ytgrabPendingVideo = null; selectVideo(track); } };
     const updateVideoTime = (event) => syncVideoTime(event.detail?.position, event.detail?.duration);
     const advanceQueue = () => step(1, true);
+    const openMediaPlaylist = (event) => { const track = asTrack(event.detail); if (track?.id && loaded) { window.ytgrabPendingPlaylist = null; setPlaylistPickerSong(track); } };
     window.addEventListener('ytgrab:audio-play', playVideoAudio);
     window.addEventListener('ytgrab:audio-queue', queueVideoAudio);
     window.addEventListener('ytgrab:video-select', selectVideoItem);
     window.addEventListener('ytgrab:video-time', updateVideoTime);
     window.addEventListener('ytgrab:queue-next', advanceQueue);
+    window.addEventListener('ytgrab:media-playlist', openMediaPlaylist);
     if (window.ytgrabPendingAudio) playVideoAudio({ detail: window.ytgrabPendingAudio });
     if (window.ytgrabPendingVideo) selectVideoItem({ detail: window.ytgrabPendingVideo });
     if (window.ytgrabPendingQueue) queueVideoAudio({ detail: window.ytgrabPendingQueue });
-    return () => { window.removeEventListener('ytgrab:audio-play', playVideoAudio); window.removeEventListener('ytgrab:audio-queue', queueVideoAudio); window.removeEventListener('ytgrab:video-select', selectVideoItem); window.removeEventListener('ytgrab:video-time', updateVideoTime); window.removeEventListener('ytgrab:queue-next', advanceQueue); };
-  }, [playSong, addToQueue, selectVideo, syncVideoTime, step, onNotice]);
+    if (window.ytgrabPendingPlaylist) openMediaPlaylist({ detail: window.ytgrabPendingPlaylist });
+    return () => { window.removeEventListener('ytgrab:audio-play', playVideoAudio); window.removeEventListener('ytgrab:audio-queue', queueVideoAudio); window.removeEventListener('ytgrab:video-select', selectVideoItem); window.removeEventListener('ytgrab:video-time', updateVideoTime); window.removeEventListener('ytgrab:queue-next', advanceQueue); window.removeEventListener('ytgrab:media-playlist', openMediaPlaylist); };
+  }, [playSong, addToQueue, selectVideo, syncVideoTime, step, onNotice, loaded]);
   const artworkPalette = useArtworkPalette(current);
   const [ambientLayers, setAmbientLayers] = useState([artworkPalette, artworkPalette]);
   const [ambientIndex, setAmbientIndex] = useState(0);

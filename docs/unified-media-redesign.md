@@ -16,4 +16,4 @@ The browser access host was unavailable during this work. A local headless Edge 
 
 ## Remaining integration
 
-Video playback now selects its item in the saved media queue; switching to Listen keeps that queue and resume position. The video surface still uses its existing HLS player, and saved video playlists still use their existing storage. Merging the two playlist stores into one model needs another pass with migration and end-to-end playback checks.
+Video playback now selects its item in the saved media queue; switching to Listen keeps that queue and resume position. Videos can be saved to Music playlists alongside songs. The video surface still uses its existing HLS player, and older video playlists remain separate for compatibility. Migrating those older playlists into the shared library needs another pass with migration and end-to-end playback checks.
