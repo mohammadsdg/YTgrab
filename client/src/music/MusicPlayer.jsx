@@ -11,6 +11,7 @@ import {
   VolumeOffRounded, VolumeUpRounded
 } from '@mui/icons-material';
 import './music-player.css';
+import './music-player-redesign.css';
 
 const rates = [0.75, 1, 1.25, 1.5, 1.75, 2];
 
@@ -64,6 +65,7 @@ export default function MusicPlayer({ current, queue, audioRef, streamState, pla
   const [sidePanel, showSide, backSide] = useDestination('musicSide');
   const expanded = Boolean(sheet);
   const panel = sheet === 'track' ? '' : sheet;
+  const visiblePanel = panel || 'lyrics';
   const setPanel = name => name ? showSheet(name, Boolean(panel)) : backSheet();
   const [seekDraft, setSeekDraft] = useState(null);
   const touchStart = useRef(null);
@@ -74,8 +76,8 @@ export default function MusicPlayer({ current, queue, audioRef, streamState, pla
   const [moreAnchor, setMoreAnchor] = useState(null);
 
   useEffect(() => {
-    if (((expanded && panel === 'lyrics') || sidePanel === 'lyrics') && current) onLyrics();
-  }, [expanded, panel, sidePanel, current?.id]);
+    if (((expanded && visiblePanel === 'lyrics') || sidePanel === 'lyrics') && current) onLyrics();
+  }, [expanded, visiblePanel, sidePanel, current?.id]);
 
   useEffect(() => {
     if (!(sidePanel && !expanded)) return;
@@ -146,15 +148,15 @@ export default function MusicPlayer({ current, queue, audioRef, streamState, pla
               <Box className="np-secondary"><Box className="np-volume"><IconButton onClick={onMute} aria-label={muted ? 'Unmute' : 'Mute'}>{muted ? <VolumeOffRounded /> : <VolumeUpRounded />}</IconButton><Slider min={0} max={1} step={0.01} value={muted ? 0 : volume} onChange={(_event, value) => onVolume(Number(value))} aria-label="Volume" /></Box></Box>
               {(sleep || ['preparing', 'buffering', 'error'].includes(streamState)) && <Typography className="np-status" variant="caption">{status}{sleep ? ` · Sleep ${sleep === 'track' ? 'after this song' : 'timer on'}` : ''}</Typography>}
             </Box>
-            {panel && <Box className="np-mobile-panel">
+            <Box className={`np-mobile-panel ${panel ? 'np-panel-open' : ''}`}>
               {panel === 'queue' && <Box className="np-queue-mini"><img src={current.thumbnail || `/api/thumbnail/${current.id}`} alt="" /><span><strong dir="auto">{current.title}</strong><small dir="auto">{current.artist}</small></span><IconButton onClick={onToggle} aria-label={playing ? 'Pause' : 'Play'}>{playing ? <PauseRounded /> : <PlayArrowRounded />}</IconButton><IconButton onClick={onNext} aria-label="Next song"><SkipNextRounded /></IconButton></Box>}
-              <Box className="np-side"><Box className="np-tabs" role="tablist" aria-label="Now playing panels">{[['lyrics', 'Lyrics', LyricsRounded], ['queue', 'Up next', PlaylistPlayRounded], ['details', 'Details', GraphicEqRounded]].map(([id, label, Icon]) => <button key={id} role="tab" aria-selected={panel === id} className={panel === id ? 'active' : ''} onClick={() => setPanel(id)}><Icon fontSize="small" />{label}</button>)}</Box>
+              <Box className="np-side"><Box className="np-tabs" role="tablist" aria-label="Now playing panels">{[['lyrics', 'Lyrics', LyricsRounded], ['queue', 'Up next', PlaylistPlayRounded], ['details', 'Details', GraphicEqRounded]].map(([id, label, Icon]) => <button key={id} role="tab" aria-selected={visiblePanel === id} className={visiblePanel === id ? 'active' : ''} onClick={() => setPanel(id)}><Icon fontSize="small" />{label}</button>)}</Box>
               <Box className="np-panel" role="tabpanel">
-                {panel === 'lyrics' && <LyricsPanel lyrics={lyrics} loading={lyricsLoading} elapsed={elapsed} offset={lyricsOffset} onOffset={onLyricsOffset} onSeek={onSeek} />}
-                {panel === 'queue' && <Box className="np-queue"><Box className="np-panel-top"><span>{queue.length} songs in queue</span><button className="np-follow" onClick={onClearUpcoming}>Clear upcoming</button></Box>{queue.map((song, index) => <Fragment key={`${song.id}-${index}`}>{(index === 0 || index === currentIndex || index === currentIndex + 1) && <div className="np-queue-label">{index < currentIndex ? 'Played' : index === currentIndex ? 'Playing now' : 'Up next'}</div>}<Box className={`np-queue-row ${song.id === current.id ? 'current' : ''}`} draggable onDragStart={() => { dragIndex.current = index; }} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); if (dragIndex.current != null) onMoveQueue(dragIndex.current, index); dragIndex.current = null; }} onDragEnd={() => { dragIndex.current = null; }}><button onClick={() => onPlayQueue(index)}><img src={song.thumbnail || `/api/thumbnail/${song.id}`} alt="" /><span><strong dir="auto">{song.title}</strong><small dir="auto">{song.artist}</small></span></button><IconButton size="small" disabled={index === 0} onClick={() => onMoveQueue(index, index - 1)} aria-label={`Move ${song.title} up`}><ArrowUpwardRounded fontSize="small" /></IconButton><IconButton size="small" disabled={index === queue.length - 1} onClick={() => onMoveQueue(index, index + 1)} aria-label={`Move ${song.title} down`}><ArrowDownwardRounded fontSize="small" /></IconButton><IconButton size="small" onClick={() => onRemoveQueue(index)} aria-label={`Remove ${song.title} from queue`}><CloseRounded fontSize="small" /></IconButton></Box></Fragment>)}</Box>}
-                {panel === 'details' && <Box className="np-details"><Typography variant="h6" fontWeight={700}>Track details</Typography>{[['Title', current.title], ['Artist', current.artist], ['Album', current.album], ['Year', current.year], ['Length', clock(duration || current.duration)], ['Playback', 'AAC · HLS stream'], ['Source', 'YouTube Music']].filter(([, value]) => value).map(([label, value]) => <Box key={label}><span>{label}</span><strong dir="auto">{value}</strong></Box>)}<Button href={`https://music.youtube.com/watch?v=${current.id}`} target="_blank" rel="noreferrer">Open source</Button></Box>}
+                {visiblePanel === 'lyrics' && <LyricsPanel lyrics={lyrics} loading={lyricsLoading} elapsed={elapsed} offset={lyricsOffset} onOffset={onLyricsOffset} onSeek={onSeek} />}
+                {visiblePanel === 'queue' && <Box className="np-queue"><Box className="np-panel-top"><span>{queue.length} songs in queue</span><button className="np-follow" onClick={onClearUpcoming}>Clear upcoming</button></Box>{queue.map((song, index) => <Fragment key={`${song.id}-${index}`}>{(index === 0 || index === currentIndex || index === currentIndex + 1) && <div className="np-queue-label">{index < currentIndex ? 'Played' : index === currentIndex ? 'Playing now' : 'Up next'}</div>}<Box className={`np-queue-row ${song.id === current.id ? 'current' : ''}`} draggable onDragStart={() => { dragIndex.current = index; }} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); if (dragIndex.current != null) onMoveQueue(dragIndex.current, index); dragIndex.current = null; }} onDragEnd={() => { dragIndex.current = null; }}><button onClick={() => onPlayQueue(index)}><img src={song.thumbnail || `/api/thumbnail/${song.id}`} alt="" /><span><strong dir="auto">{song.title}</strong><small dir="auto">{song.artist}</small></span></button><IconButton size="small" disabled={index === 0} onClick={() => onMoveQueue(index, index - 1)} aria-label={`Move ${song.title} up`}><ArrowUpwardRounded fontSize="small" /></IconButton><IconButton size="small" disabled={index === queue.length - 1} onClick={() => onMoveQueue(index, index + 1)} aria-label={`Move ${song.title} down`}><ArrowDownwardRounded fontSize="small" /></IconButton><IconButton size="small" onClick={() => onRemoveQueue(index)} aria-label={`Remove ${song.title} from queue`}><CloseRounded fontSize="small" /></IconButton></Box></Fragment>)}</Box>}
+                {visiblePanel === 'details' && <Box className="np-details"><Typography variant="h6" fontWeight={700}>Track details</Typography>{[['Title', current.title], ['Artist', current.artist], ['Album', current.album], ['Year', current.year], ['Length', clock(duration || current.duration)], ['Playback', 'AAC · HLS stream'], ['Source', 'YouTube Music']].filter(([, value]) => value).map(([label, value]) => <Box key={label}><span>{label}</span><strong dir="auto">{value}</strong></Box>)}<Button href={`https://music.youtube.com/watch?v=${current.id}`} target="_blank" rel="noreferrer">Open source</Button></Box>}
               </Box>
-            </Box></Box>}
+            </Box></Box>
           </Box>
           <nav className="np-dock" aria-label="Music player navigation">
             <IconButton aria-label="Return to music" onClick={() => panel ? window.history.go(-2) : backSheet()}><HomeRounded /></IconButton>
