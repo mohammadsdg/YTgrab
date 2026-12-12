@@ -26,7 +26,7 @@ const DownloadsView = lazy(() => import('./components/DownloadsView'));
 const SettingsPanel = lazy(() => import('./components/SettingsPanel'));
 
 const navItems = [
-  { id: 'home', label: 'Watch', icon: HomeRounded },
+  { id: 'home', label: 'Home', icon: HomeRounded },
   { id: 'search', label: 'Search', icon: SearchRounded },
   { id: 'music', label: 'Music', icon: HeadphonesRounded },
   { id: 'library', label: 'Library', icon: VideoLibraryRounded },
@@ -36,8 +36,11 @@ const navItems = [
 
 export default function App({ mode, setMode }) {
   const [auth, setAuth] = useState(null);
-  const [tab, setTab] = useState(() => navItems.some((item) => `#${item.id}` === window.location.hash) ? window.location.hash.slice(1) : 'home');
-  const [mediaMode, setMediaMode] = useState(() => window.location.hash === '#music' ? 'music' : localStorage.getItem('ytgrab_media_mode') || 'watch');
+  const [mediaMode, setMediaMode] = useState(() => window.history.state?.mediaMode || (window.location.hash === '#music' ? 'music' : localStorage.getItem('ytgrab_media_mode') || 'watch'));
+  const [tab, setTab] = useState(() => {
+    const route = navItems.some((item) => `#${item.id}` === window.location.hash) ? window.location.hash.slice(1) : 'home';
+    return mediaMode === 'music' && ['home', 'library'].includes(route) ? 'music' : route;
+  });
   const [musicDestination] = useDestination('musicView');
   const [musicMounted, setMusicMounted] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -95,12 +98,12 @@ export default function App({ mode, setMode }) {
     scrollPositions.current[tab] = window.scrollY;
     setChannelPage(null);
     setTab(id);
-    if (window.location.hash !== `#${id}` || channelId || destinations) changeTab(id, destinations);
+    if (window.location.hash !== `#${id}` || channelId || destinations) changeTab(id, { mediaMode, ...destinations });
   };
   const switchMediaMode = (next) => {
     setMediaMode(next);
     localStorage.setItem('ytgrab_media_mode', next);
-    navigateTab(next === 'music' ? 'music' : 'home', next === 'music' ? { musicView: { view: 'home' } } : undefined);
+    navigateTab(next === 'music' ? 'music' : 'home', next === 'music' ? { mediaMode: next, musicView: { view: 'home' } } : { mediaMode: next });
   };
   const navigateShared = (id) => {
     if (id === 'downloads') { navigateTab('downloads'); return; }
@@ -110,13 +113,24 @@ export default function App({ mode, setMode }) {
   };
 
   useEffect(() => {
+    const route = window.location.hash.slice(1);
+    if (mediaMode === 'music' && tab === 'music' && ['home', 'library'].includes(route)) {
+      changeTab('music', { mediaMode: 'music', musicView: { view: route } });
+    }
+  }, []);
+
+  useEffect(() => {
     const restore = () => {
       const id = window.location.hash.slice(1) || 'home';
-      if (navItems.some(item => item.id === id)) setTab(id);
+      if (navItems.some(item => item.id === id)) {
+        const restoredMode = window.history.state?.mediaMode || (id === 'music' ? 'music' : ['home', 'library'].includes(id) ? 'watch' : mediaMode);
+        setMediaMode(restoredMode);
+        setTab(restoredMode === 'music' && ['home', 'library'].includes(id) ? 'music' : id);
+      }
     };
     window.addEventListener('popstate', restore);
     return () => window.removeEventListener('popstate', restore);
-  }, []);
+  }, [mediaMode]);
 
   const loadPersonalData = async () => {
     // Start the feed immediately; file and preference requests must not delay it.
@@ -425,9 +439,9 @@ export default function App({ mode, setMode }) {
     </Box>
 
     <Paper component="nav" className="mobile-dock" elevation={0}>
-      <Box className="unified-brand"><img src="/ytgrab-mark.png" alt="" /><strong>YTgrab</strong></Box>
+      <Box className="unified-brand">{mediaMode === 'music' ? <span className="music-brand-square" /> : <img src="/ytgrab-mark.png" alt="" />}<strong>{mediaMode === 'music' ? 'Music' : 'YTgrab'}</strong></Box>
       <Box className="media-switch media-switch-desktop" role="group" aria-label="Media mode"><button className={mediaMode === 'watch' ? 'active' : ''} onClick={() => switchMediaMode('watch')}>Watch</button><button className={mediaMode === 'music' ? 'active' : ''} onClick={() => switchMediaMode('music')}>Music</button></Box>
-      {navItems.filter((item) => ['home','search','library','downloads'].includes(item.id)).map(({ id, label, short, icon: Icon }) => { const selected = !channelPage && (tab === 'music' ? (id === 'home' && (!musicDestination || musicDestination.view === 'home')) || musicDestination?.view === id : tab === id); return <button key={id} aria-label={label} className={selected ? 'active' : ''} onClick={() => navigateShared(id)} aria-current={selected ? 'page' : undefined}><Icon /><span className="nav-label-full">{label}</span><span className="nav-label-short">{short || label}</span></button>; })}
+      {navItems.filter((item) => ['home','search','library','downloads'].includes(item.id)).map(({ id, label, short, icon: Icon }) => { const selectedView = tab === 'music' ? musicDestination?.view === 'search' ? 'search' : musicDestination?.view === 'library' ? 'library' : 'home' : tab; const selected = !channelPage && selectedView === id; return <button key={id} aria-label={label} className={selected ? 'active' : ''} onClick={() => navigateShared(id)} aria-current={selected ? 'page' : undefined}><Icon /><span className="nav-label-full">{label}</span><span className="nav-label-short">{short || label}</span></button>; })}
       <button className="unified-settings" aria-label="Settings" onClick={() => navigateTab('settings')}><SettingsRounded /><span className="nav-label-full">Settings</span></button>
     </Paper>
 

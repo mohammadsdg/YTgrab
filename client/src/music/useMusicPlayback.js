@@ -87,7 +87,8 @@ export default function useMusicPlayback({ api, active, onNotice, onPlayed, onTo
       }
       if (requestRef.current !== request) return;
       if (state.status === 'error') throw new Error('This song could not be prepared. Try again.');
-      setStream(state.url);
+      if (!state.url) throw new Error('The audio stream was prepared without a playable URL.');
+      setStream(new URL(state.url, window.location.origin).toString());
       setStreamState('ready');
     } catch (error) {
       if (requestRef.current !== request) return;
@@ -279,7 +280,7 @@ export default function useMusicPlayback({ api, active, onNotice, onPlayed, onTo
       if (resumePositionRef.current > 0) { audio.currentTime = resumePositionRef.current; resumePositionRef.current = 0; }
       if (wantsPlayRef.current) audio.play().catch(() => { wantsPlayRef.current = false; setPlaying(false); });
     };
-    if (!stream.endsWith('.m3u8') || audio.canPlayType('application/vnd.apple.mpegurl')) {
+    if (!stream.split('?')[0].endsWith('.m3u8') || audio.canPlayType('application/vnd.apple.mpegurl')) {
       audio.src = stream;
       audio.addEventListener('canplay', startWhenReady);
       audio.load();
@@ -292,6 +293,7 @@ export default function useMusicPlayback({ api, active, onNotice, onPlayed, onTo
         hls.loadSource(stream);
         hls.attachMedia(audio);
         hls.on(Hls.Events.MANIFEST_PARSED, startWhenReady);
+        hls.on(Hls.Events.LEVEL_LOADED, startWhenReady);
         let recoveries = 0;
         hls.on(Hls.Events.ERROR, (_event, data) => {
           if (!data.fatal) return;
