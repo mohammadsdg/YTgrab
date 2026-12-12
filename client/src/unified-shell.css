@@ -1,4 +1,4 @@
-.unified-shell { --bg:#0b0816; --surface:#1a1527; --surface-2:#292039; --text:#f5f3ff; --muted:#b8b0d6; --line:rgba(255,255,255,.13); --accent:#c084fc; background:#0b0816; color:var(--text); font-family:Inter,Vazirmatn,system-ui,sans-serif; }
+.unified-shell { --bg:var(--yt-bg); --surface:var(--yt-surface); --surface-2:var(--yt-surface-raised); --text:var(--yt-text); --muted:var(--yt-muted); --line:var(--yt-glass-border); --accent:var(--yt-accent-text); background:var(--yt-bg); color:var(--yt-text); font-family:Inter,Vazirmatn,system-ui,sans-serif; }
 body:has(.unified-shell) { background:#0b0816; color:#f5f3ff; }
 .media-switch { display:flex; padding:4px; border-radius:999px; background:rgba(8,5,20,.62); }
 .media-switch button { min-height:44px; flex:1; border:0; border-radius:999px; color:#b8b0d6; background:transparent; font-weight:700; cursor:pointer; }
@@ -44,3 +44,96 @@ body:has(.unified-shell) { background:#0b0816; color:#f5f3ff; }
 }
 @supports not (backdrop-filter:blur(1px)) { body .unified-shell .mobile-dock.mobile-dock { background:#241b35 !important; } }
 @media (prefers-reduced-motion:reduce) { .unified-shell * { scroll-behavior:auto !important; } }
+
+/* Watch cards keep the image as the main interaction; secondary actions stay quiet. */
+body .unified-shell .video-card.video-card { position:relative; overflow:visible; border:0; border-radius:0 !important; background:transparent !important; box-shadow:none; backdrop-filter:none; transform:none; }
+body .unified-shell .video-card.video-card:hover { background:transparent !important; box-shadow:none; transform:none; }
+.unified-shell .video-thumb-frame { position:relative; overflow:hidden; aspect-ratio:16/9; border-radius:18px; background:#211b31; }
+.unified-shell .video-card .thumb-wrap { width:100%; height:100%; aspect-ratio:auto; border-radius:0; }
+.unified-shell .video-card .thumb-wrap img { transition:transform 240ms cubic-bezier(.2,.8,.2,1),opacity 240ms; }
+.unified-shell .video-card.is-watched .thumb-wrap img { opacity:.62; }
+.unified-shell .video-card .duration { position:absolute; right:12px; bottom:12px; z-index:2; padding:2px 7px; border-radius:7px; background:rgba(8,5,20,.85); color:#fff; font-size:12px; font-weight:700; }
+.unified-shell .video-progress { position:absolute; bottom:0; left:0; width:100%; height:3px; z-index:3; background:linear-gradient(to right,#a855f7 var(--video-progress),transparent var(--video-progress)); }
+.unified-shell .video-hover-actions { position:absolute; z-index:2; left:12px; bottom:12px; display:flex; align-items:center; gap:7px; opacity:0; transform:translateY(6px); transition:opacity 180ms,transform 180ms; }
+.unified-shell .video-thumb-frame:hover .video-hover-actions,.unified-shell .video-thumb-frame:focus-within .video-hover-actions { opacity:1; transform:none; }
+.unified-shell .video-hover-actions button { min-width:40px; min-height:40px; border:1px solid rgba(255,255,255,.2); border-radius:999px; background:rgba(24,16,42,.83); color:#fff; backdrop-filter:blur(16px); cursor:pointer; }
+.unified-shell .video-hover-actions > button:first-child { display:flex; align-items:center; gap:5px; padding:0 16px; background:#8734e5; font-weight:700; }
+.unified-shell .video-hover-actions svg { font-size:19px; }
+.unified-shell .video-mobile-listen { display:none; }
+body .unified-shell .video-card .video-copy { padding:12px 0 0; }
+.unified-shell .video-card .video-title { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; min-height:2.8em; color:#f5f3ff; font-size:15px; font-weight:700; line-height:1.4; }
+.unified-shell .video-meta-row { display:flex; align-items:center; justify-content:space-between; margin-top:4px; }
+.unified-shell .video-card .channel-link { color:#b8b0d6; font-size:13px; }
+.unified-shell .video-card .video-more { width:32px; height:32px; color:#b8b0d6; opacity:0; }
+.unified-shell .video-card:hover .video-more,.unified-shell .video-card:focus-within .video-more { opacity:1; }
+.unified-shell .page-heading { margin-bottom:18px; }
+.unified-shell .page-heading h4 { color:#f5f3ff; font-size:clamp(34px,4vw,48px); font-weight:800; letter-spacing:-.04em; }
+.unified-shell .watch-filter-row { display:flex; gap:8px; overflow-x:auto; margin:0 0 26px; padding:2px 0; scrollbar-width:none; }
+.unified-shell .watch-filter-row button { min-height:40px; padding:0 18px; border:1px solid rgba(255,255,255,.13); border-radius:999px; background:rgba(255,255,255,.07); color:#f5f3ff; font:inherit; font-size:13px; font-weight:700; white-space:nowrap; cursor:pointer; }
+.unified-shell .watch-filter-row button.active { border-color:transparent; background:linear-gradient(135deg,#9333ea,#7c3aed); }
+@media (max-width:900px) {
+  body .unified-shell .video-card.video-card { display:block; }
+  .unified-shell .video-hover-actions { display:none; }
+  .unified-shell .video-mobile-listen { position:absolute; z-index:2; left:12px; bottom:12px; display:grid; place-items:center; width:44px; height:44px; border:1px solid rgba(255,255,255,.24); border-radius:50%; background:rgba(17,10,34,.72); color:#fff; backdrop-filter:blur(16px); }
+  .unified-shell .video-card .video-more { opacity:1; }
+  .unified-shell .video-card .video-title { font-size:16px; }
+}
+@supports not (backdrop-filter:blur(1px)) { .unified-shell .video-hover-actions button,.unified-shell .video-mobile-listen { background:#271b3d; } }
+@media (prefers-reduced-motion:reduce) { .unified-shell .video-hover-actions,.unified-shell .video-card .thumb-wrap img { transition:none; } }
+
+body .MuiDialog-paper.unified-video-page { width:min(1500px,calc(100vw - 32px)); max-width:none; max-height:calc(100vh - 32px); margin:16px; border:1px solid rgba(255,255,255,.1); border-radius:24px !important; background:#0b0816 !important; color:#f5f3ff; box-shadow:0 30px 100px rgba(0,0,0,.7); }
+.video-page-shell { overflow:auto; padding:24px; }
+.video-page-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; }
+.video-page-header .MuiIconButton-root { color:#f5f3ff; border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.07); }
+.video-mode-switch { display:flex; gap:4px; padding:4px; border-radius:999px; background:rgba(255,255,255,.1); }
+.video-mode-switch button { min-width:90px; min-height:40px; border:0; border-radius:999px; background:transparent; color:#b8b0d6; font:inherit; font-weight:700; cursor:pointer; }
+.video-mode-switch button.active { background:linear-gradient(135deg,#9333ea,#7c3aed); color:#fff; }
+.video-page-grid { display:grid; grid-template-columns:minmax(0,1fr) 270px; gap:28px; }
+.video-page-screen { overflow:hidden; aspect-ratio:16/9; border-radius:20px; background:linear-gradient(125deg,#aa4baf,#278dd1 70%,#1f1950); }
+.video-page-screen .player-host { width:100%; height:100%; aspect-ratio:auto; background:transparent; }
+.video-page-screen .plyr,.video-page-screen .plyr video { height:100%; }
+.video-page-screen .player-preparing { height:100%; min-height:0; background:transparent; }
+.video-page-screen .plyr { --plyr-color-main:#9d51f0; }
+.video-page-screen .plyr__controls { margin:16px; border:1px solid rgba(255,255,255,.18); border-radius:16px; background:rgba(16,12,35,.68) !important; backdrop-filter:blur(20px); }
+.video-page-title { margin:24px 0 18px; color:#f5f3ff; font-size:clamp(24px,2.5vw,36px); line-height:1.2; letter-spacing:-.03em; }
+.video-page-info { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; }
+.video-page-channel,.video-page-actions { display:flex; align-items:center; gap:12px; }
+.video-channel-avatar { display:grid; place-items:center; width:46px; height:46px; border-radius:50%; background:linear-gradient(135deg,#6a4ef1,#16a9dd); font-size:21px; font-weight:700; }
+.video-page-channel strong { display:block; font-size:15px; }
+.video-page-channel .MuiButton-root { margin-left:6px; border-color:rgba(255,255,255,.18); color:#f5f3ff; border-radius:999px; }
+.video-page-actions .MuiButton-root { min-height:44px; padding:0 20px; border-radius:999px; background:linear-gradient(135deg,#9333ea,#7c3aed); font-weight:700; }
+.video-page-actions .MuiIconButton-root { width:44px; height:44px; border:1px solid rgba(255,255,255,.15); color:#f5f3ff; background:rgba(255,255,255,.07); }
+.video-up-next h2 { margin:0 0 20px; font-size:20px; }
+.video-next-item { display:grid; grid-template-columns:116px minmax(0,1fr); gap:10px; width:100%; margin-bottom:14px; padding:0; border:0; background:transparent; color:#f5f3ff; text-align:left; cursor:pointer; }
+.video-next-thumb { position:relative; overflow:hidden; aspect-ratio:16/9; border-radius:10px; background:#262039; }
+.video-next-thumb img { width:100%; height:100%; object-fit:cover; }
+.video-next-thumb small { position:absolute; right:4px; bottom:4px; padding:1px 4px; border-radius:4px; background:rgba(0,0,0,.8); }
+.video-next-copy strong { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; font-size:13px; line-height:1.3; }
+.video-next-copy small { display:block; margin-top:5px; color:#b8b0d6; }
+@media (max-width:900px) { body .MuiDialog-paper.unified-video-page { width:100vw; height:100dvh; max-height:none; margin:0; border:0; border-radius:0 !important; } .video-page-shell { padding:16px; } .video-page-grid { display:block; } .video-page-screen { margin:0 -16px; border-radius:0; } .video-page-title { margin-top:26px; } .video-page-info { display:block; } .video-page-actions { margin-top:22px; } .video-page-actions .MuiButton-root { flex:1; } .video-up-next { margin-top:32px; } .video-next-item { grid-template-columns:120px minmax(0,1fr); } }
+@supports not (backdrop-filter:blur(1px)) { .video-page-screen .plyr__controls { background:#211a34 !important; } }
+
+/* Music home uses the same content rhythm as the reference: picks, covers, people. */
+.unified-shell .music-section { max-width:none; }
+.unified-shell .music-home-greeting { margin:2px 0 24px; color:#f5f3ff; font-size:clamp(34px,4vw,56px); font-weight:800; letter-spacing:-.05em; }
+.unified-shell .music-quick-picks { margin-bottom:30px; }
+.unified-shell .music-quick-picks h2 { display:none; }
+.unified-shell .music-quick-picks > div { gap:10px; }
+.unified-shell .music-quick-picks button { height:68px; border:1px solid rgba(255,255,255,.13); border-radius:14px; background:rgba(255,255,255,.07); box-shadow:inset 0 1px rgba(255,255,255,.1); }
+.unified-shell .music-quick-picks button img { width:68px; height:68px; flex-basis:68px; }
+.unified-shell .music-quick-picks button span { font-size:15px; }
+.unified-shell .music-continue-row { margin:32px 0; }
+.unified-shell .music-continue-row h2 { margin:0 0 16px; font-size:clamp(22px,2.4vw,30px); letter-spacing:-.035em; }
+.unified-shell .music-continue-scroller { display:flex; gap:16px; overflow-x:auto; padding-bottom:10px; scroll-snap-type:x proximity; scrollbar-width:thin; }
+.unified-shell .music-continue-scroller button { flex:0 0 clamp(154px,14vw,220px); display:flex; flex-direction:column; min-width:0; padding:10px; border:1px solid rgba(255,255,255,.13); border-radius:18px; background:rgba(255,255,255,.07); color:#f5f3ff; text-align:left; scroll-snap-align:start; cursor:pointer; }
+.unified-shell .music-continue-scroller img { width:100%; aspect-ratio:1; border-radius:13px; object-fit:cover; background:#282139; }
+.unified-shell .music-continue-scroller strong,.unified-shell .music-continue-scroller span { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.unified-shell .music-continue-scroller strong { margin-top:10px; font-size:15px; }
+.unified-shell .music-continue-scroller span { color:#b8b0d6; font-size:13px; }
+.unified-shell .music-block > .MuiTypography-h5,.unified-shell .music-section-line .MuiTypography-h5 { font-size:clamp(21px,2.2vw,28px); }
+.unified-shell .music-artists { overflow-x:auto; flex-wrap:nowrap; scroll-snap-type:x proximity; }
+.unified-shell .music-artists button { flex:0 0 120px; scroll-snap-align:start; }
+.unified-shell .music-artists .MuiAvatar-root { width:112px; height:112px; }
+.unified-shell .music-home-playlists button { border:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.07); }
+.unified-shell .music-search-view .MuiOutlinedInput-root { border-radius:999px; background:rgba(255,255,255,.07); }
+@media (max-width:900px) { .unified-shell .music-home-greeting { margin-top:8px; } .unified-shell .music-quick-picks > div { grid-template-columns:repeat(2,minmax(0,1fr)); } .unified-shell .music-quick-picks button { height:58px; } .unified-shell .music-quick-picks button img { width:58px; height:58px; flex-basis:58px; } .unified-shell .music-quick-picks button span { font-size:12px; } .unified-shell .music-continue-scroller button { flex-basis:145px; padding:0; border:0; background:transparent; } .unified-shell .music-continue-scroller img { border-radius:14px; } .unified-shell .music-artists button { flex-basis:86px; } .unified-shell .music-artists .MuiAvatar-root { width:78px; height:78px; } }

@@ -237,6 +237,15 @@ export default function MusicSection({ api, active, files = [], subscriptions = 
   } = useMusicPlayback({ api, active, onNotice, onToggleLike: toggleLike, onPlayed: (song) => updateLibrary((old) => ({
     ...old, recent: [song, ...old.recent.filter((item) => item.id !== song.id)].slice(0, 100)
   })) });
+  useEffect(() => {
+    const asTrack = (video) => video && ({ ...video, artist: video.artist || video.channel || video.uploader, thumbnail: video.thumbnail || `/api/thumbnail/${video.id}` });
+    const playVideoAudio = (event) => { const track = asTrack(event.detail); if (track?.id) { window.ytgrabPendingAudio = null; playSong(track, [track]); } };
+    const queueVideoAudio = (event) => { const track = asTrack(event.detail); if (track?.id) { addToQueue(track); onNotice('Added to queue.'); } };
+    window.addEventListener('ytgrab:audio-play', playVideoAudio);
+    window.addEventListener('ytgrab:audio-queue', queueVideoAudio);
+    if (window.ytgrabPendingAudio) playVideoAudio({ detail: window.ytgrabPendingAudio });
+    return () => { window.removeEventListener('ytgrab:audio-play', playVideoAudio); window.removeEventListener('ytgrab:audio-queue', queueVideoAudio); };
+  }, [playSong, addToQueue, onNotice]);
   const artworkPalette = useArtworkPalette(current);
   const [ambientLayers, setAmbientLayers] = useState([artworkPalette, artworkPalette]);
   const [ambientIndex, setAmbientIndex] = useState(0);
@@ -302,7 +311,8 @@ export default function MusicSection({ api, active, files = [], subscriptions = 
 
   const currentList = selectedList === 'liked' ? library.liked : selectedList === 'recent' ? library.recent : library.playlists.find((list) => list.id === selectedList)?.tracks || [];
   const personalMix = [...new Map([...library.liked, ...library.recent].map((song) => [song.id, song])).values()];
-  const featuredSong = library.recent[0] || homeSongs[0];
+  const continueSongs = [...new Map([...library.recent, ...homeSongs].map((song) => [song.id, song])).values()].slice(0, 8);
+  const quickPickSongs = personalMix.length ? personalMix : homeSongs;
   const matchingPlaylists = library.playlists.filter((list) => list.name.toLowerCase().includes(query.trim().toLowerCase()));
   const searchSongs = searchFilter === 'all' || searchFilter === 'songs' ? results.songs : [];
   const searchVideos = searchFilter === 'all' || searchFilter === 'videos' ? results.videos || [] : searchFilter === 'podcasts' ? (results.videos || []).filter((item) => /podcast|radio|episode/i.test(`${item.title} ${item.channel}`)) : [];
@@ -324,16 +334,8 @@ export default function MusicSection({ api, active, files = [], subscriptions = 
 
     {view === 'home' && <>
       <h1 className="music-home-greeting">{new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 18 ? 'Good afternoon' : 'Good evening'}</h1>
-      {!!personalMix.length && <section className="music-quick-picks"><h2>Quick picks</h2><div>{personalMix.slice(0, 6).map((song) => <button key={song.id} onClick={() => playSong(song, personalMix)}><img src={song.thumbnail} alt="" /><span dir="auto">{song.title}</span><PlayArrowRounded /></button>)}</div></section>}
-      {featuredSong && <section className="music-listening-spotlight" style={{ '--spotlight-art': `url("${featuredSong.thumbnail}")` }} aria-label={library.recent.length ? 'Continue listening' : 'Start listening'}>
-        <img className="music-listening-cover" src={featuredSong.thumbnail} alt="" />
-        <div className="music-listening-copy">
-          <span className="music-listening-label">{library.recent.length ? 'Continue listening' : 'Start listening'}</span>
-          <h2 dir="auto">{featuredSong.title}</h2>
-          <p dir="auto">{featuredSong.artist}</p>
-          <Button variant="contained" startIcon={<PlayArrowRounded />} onClick={() => playSong(featuredSong, library.recent.length ? library.recent : homeSongs)}>{current?.id === featuredSong.id && playing ? 'Pause' : 'Play now'}</Button>
-        </div>
-      </section>}
+      {!!quickPickSongs.length && <section className="music-quick-picks"><h2>Quick picks</h2><div>{quickPickSongs.slice(0, 6).map((song) => <button key={song.id} onClick={() => playSong(song, quickPickSongs)}><img src={song.thumbnail || `/api/thumbnail/${song.id}`} alt="" /><span dir="auto">{song.title}</span><PlayArrowRounded /></button>)}</div></section>}
+      {!!continueSongs.length && <section className="music-continue-row"><h2>Continue listening</h2><div className="music-continue-scroller">{continueSongs.map((song) => <button key={song.id} onClick={() => playSong(song, continueSongs)}><img src={song.thumbnail || `/api/thumbnail/${song.id}`} alt="" /><strong dir="auto">{song.title}</strong><span dir="auto">{song.artist}</span></button>)}</div></section>}
       {!!library.recent.length && <Box className="music-block"><Typography variant="h5" fontWeight={700}>Recently played</Typography><Box className="music-song-list">{library.recent.slice(0, 6).map((song, index) => row(song, index, library.recent))}</Box></Box>}
 
       {!!library.liked.length && <Box className="music-block"><Box className="music-section-line"><Typography variant="h5" fontWeight={700}>Liked songs</Typography><Button onClick={() => { setSelectedList('liked'); }}>See all</Button></Box><Box className="music-art-grid">{library.liked.slice(0, 6).map((song) => <button key={song.id} className="music-art-card" onClick={() => playSong(song, library.liked)}><img src={song.thumbnail} alt="" /><strong dir="auto">{song.title}</strong><span dir="auto">{song.artist}</span></button>)}</Box></Box>}

@@ -112,8 +112,9 @@ export default function useMusicPlayback({ api, active, onNotice, onPlayed, onTo
 
   const startTrack = (song) => {
     if (!song) return;
-    setCurrent(cleanTrack(song)); setElapsed(0); setDuration(trackDuration(song));
-    resumePositionRef.current = 0;
+    const resumeAt = Number(song.resumePosition) || 0;
+    setCurrent(cleanTrack(song)); setElapsed(resumeAt); setDuration(trackDuration(song));
+    resumePositionRef.current = resumeAt;
     listenedRef.current = { id: song.id, seconds: 0, last: 0, recorded: false };
     setLyrics(null); setLyricsLoading(false);
     ++lyricRequestRef.current;

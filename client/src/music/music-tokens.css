@@ -1,3 +1,22 @@
+.unified-shell {
+  --yt-bg: #0b0816;
+  --yt-surface: #1a1527;
+  --yt-surface-raised: #292039;
+  --yt-glass: rgba(255,255,255,.07);
+  --yt-glass-border: rgba(255,255,255,.13);
+  --yt-highlight: rgba(255,255,255,.12);
+  --yt-accent-start: #9333ea;
+  --yt-accent-end: #7c3aed;
+  --yt-accent-text: #c084fc;
+  --yt-text: #f5f3ff;
+  --yt-muted: #b8b0d6;
+  --yt-radius-sm: 12px;
+  --yt-radius-md: 16px;
+  --yt-radius-lg: 24px;
+  --yt-ease: cubic-bezier(.2,.8,.2,1);
+  --yt-fast: 180ms;
+  --yt-slow: 280ms;
+}
 .music-active {
   --music-bg: #0b0816;
   --music-glass: rgba(255,255,255,.06);

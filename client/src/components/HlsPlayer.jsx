@@ -3,7 +3,7 @@ import Plyr from 'plyr';
 import 'plyr/dist/plyr.css';
 import { playedRangeSeconds } from '../media-progress.mjs';
 
-export default function HlsPlayer({ src, onError, onPlayed, audioOnly = false }) {
+export default function HlsPlayer({ src, onError, onPlayed, onTime, resumeAt = 0, audioOnly = false }) {
   const hostRef = useRef(null);
 
   useEffect(() => {
@@ -16,6 +16,7 @@ export default function HlsPlayer({ src, onError, onPlayed, audioOnly = false })
     const handleMediaError = () => { if (video.error) onError('This media could not play. Try another quality.'); };
     let recorded = false;
     const handleProgress = () => {
+      onTime?.(video.currentTime, video.duration);
       if (recorded || video.paused) return;
       const played = playedRangeSeconds(video.played);
       if (played >= Math.min(10, Math.max(5, (video.duration || 30) / 2))) {
@@ -28,7 +29,9 @@ export default function HlsPlayer({ src, onError, onPlayed, audioOnly = false })
       if (startCorrected) return;
       try {
         if (!video.seekable.length) return;
-        video.currentTime = video.seekable.start(0);
+        const start = video.seekable.start(0);
+        const end = video.seekable.end(video.seekable.length - 1);
+        video.currentTime = resumeAt > start && resumeAt < end - 3 ? resumeAt : start;
         startCorrected = true;
       } catch { /* a later readiness event retries */ }
       video.play().catch(() => {});
@@ -42,7 +45,7 @@ export default function HlsPlayer({ src, onError, onPlayed, audioOnly = false })
     let hls;
     let cancelled = false;
     const player = new Plyr(video, {
-      controls: ['play-large', 'play', 'progress', 'current-time', 'duration', 'mute', 'volume', 'settings', 'fullscreen'],
+      controls: ['play-large', 'play', 'progress', 'current-time', 'duration', 'mute', 'volume', 'captions', 'settings', 'fullscreen'],
       settings: ['speed'],
       seekTime: 10
     });
