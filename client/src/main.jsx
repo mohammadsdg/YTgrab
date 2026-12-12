@@ -9,6 +9,7 @@ import App from './App';
 import './styles.css';
 import './product.css';
 import './experience.css';
+import './music/music-tokens.css';
 import './music/music-redesign.css';
 
 function Root() {

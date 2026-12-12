@@ -12,6 +12,7 @@ import {
 import MusicPlayer from './music/MusicPlayer';
 import SongRow, { time } from './music/MusicSongRow';
 import useMusicPlayback from './music/useMusicPlayback';
+import useArtworkPalette from './music/useArtworkPalette';
 
 const emptyLibrary = { liked: [], artists: [], albums: [], playlists: [], recent: [] };
 const moods = [
@@ -228,6 +229,13 @@ export default function MusicSection({ api, active, onDownload, onNotice, onPlay
   } = useMusicPlayback({ api, active, onNotice, onPlayed: (song) => updateLibrary((old) => ({
     ...old, recent: [song, ...old.recent.filter((item) => item.id !== song.id)].slice(0, 100)
   })) });
+  const artworkPalette = useArtworkPalette(current);
+  const [ambientLayers, setAmbientLayers] = useState([artworkPalette, artworkPalette]);
+  const [ambientIndex, setAmbientIndex] = useState(0);
+  useEffect(() => {
+    setAmbientLayers((layers) => layers.map((colors, index) => index === 1 - ambientIndex ? artworkPalette : colors));
+    setAmbientIndex(1 - ambientIndex);
+  }, [artworkPalette]);
 
   const createPlaylist = () => {
     const name = playlistName.trim();
@@ -294,6 +302,7 @@ export default function MusicSection({ api, active, onDownload, onNotice, onPlay
     onMove={reorder ? movePlaylistTrack : undefined} count={source.length} />;
 
   return <Box className="music-section">
+    <div className="music-ambient" aria-hidden="true">{ambientLayers.map((colors, index) => <div key={index} className={`music-ambient-layer ${ambientIndex === index ? 'active' : ''}`}>{colors.map((color, at) => <span key={at} className="music-ambient-blob" style={{ '--blob-color': color }} />)}</div>)}</div>
     <Box className="music-subnav">
       {[['home', 'Listen'], ['search', 'Search'], ['library', 'Your library']].map(([id, label]) => <button key={id} className={view === id ? 'active' : ''} onClick={() => { setView(id); }}>{label}</button>)}
     </Box>
