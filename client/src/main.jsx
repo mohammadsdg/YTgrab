@@ -9,6 +9,7 @@ import App from './App';
 import './styles.css';
 import './product.css';
 import './experience.css';
+import './music/music-redesign.css';
 
 function Root() {
   const [mode, setMode] = useState(() => localStorage.getItem('ytgrab_theme') || 'dark');

@@ -286,6 +286,7 @@ export default function MusicSection({ api, active, onDownload, onNotice, onPlay
 
   const currentList = selectedList === 'liked' ? library.liked : selectedList === 'recent' ? library.recent : library.playlists.find((list) => list.id === selectedList)?.tracks || [];
   const personalMix = [...new Map([...library.liked, ...library.recent].map((song) => [song.id, song])).values()];
+  const featuredSong = library.recent[0] || homeSongs[0];
   const row = (song, index, source, reorder = false) => <SongRow key={song.id} {...{ song, index, current, playing }}
     liked={library.liked.some((item) => item.id === song.id)} onPlay={(item) => playSong(item, source)}
     onArtist={openArtist} onLike={toggleLike} onDownload={onDownload}
@@ -298,6 +299,15 @@ export default function MusicSection({ api, active, onDownload, onNotice, onPlay
     </Box>
 
     {view === 'home' && <>
+      {featuredSong && <section className="music-listening-spotlight" style={{ '--spotlight-art': `url("${featuredSong.thumbnail}")` }} aria-label={library.recent.length ? 'Continue listening' : 'Start listening'}>
+        <img className="music-listening-cover" src={featuredSong.thumbnail} alt="" />
+        <div className="music-listening-copy">
+          <span className="music-listening-label">{library.recent.length ? 'Continue listening' : 'Start listening'}</span>
+          <h2 dir="auto">{featuredSong.title}</h2>
+          <p dir="auto">{featuredSong.artist}</p>
+          <Button variant="contained" startIcon={<PlayArrowRounded />} onClick={() => playSong(featuredSong, library.recent.length ? library.recent : homeSongs)}>{current?.id === featuredSong.id && playing ? 'Pause' : 'Play now'}</Button>
+        </div>
+      </section>}
       {!!library.recent.length && <Box className="music-block"><Typography variant="h5" fontWeight={700}>Recently played</Typography><Box className="music-song-list">{library.recent.slice(0, 6).map((song, index) => row(song, index, library.recent))}</Box></Box>}
 
       {!!library.liked.length && <Box className="music-block"><Box className="music-section-line"><Typography variant="h5" fontWeight={700}>Liked songs</Typography><Button onClick={() => { setSelectedList('liked'); }}>See all</Button></Box><Box className="music-art-grid">{library.liked.slice(0, 6).map((song) => <button key={song.id} className="music-art-card" onClick={() => playSong(song, library.liked)}><img src={song.thumbnail} alt="" /><strong dir="auto">{song.title}</strong><span dir="auto">{song.artist}</span></button>)}</Box></Box>}
