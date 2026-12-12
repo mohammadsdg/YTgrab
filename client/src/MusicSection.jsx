@@ -40,6 +40,8 @@ export default function MusicSection({ api, active, onDownload, onNotice, onPlay
   const [homeLoading, setHomeLoading] = useState(false);
   const [homeSongs, setHomeSongs] = useState([]);
   const [query, setQuery] = useState('');
+  const [searchFilter, setSearchFilter] = useState('all');
+  const [searchCursor, setSearchCursor] = useState(-1);
   const [recentSearches, setRecentSearches] = useState(() => {
     try { return JSON.parse(localStorage.getItem('ytgrab_music_searches') || '[]').slice(0, 8); }
     catch { return []; }
@@ -163,7 +165,7 @@ export default function MusicSection({ api, active, onDownload, onNotice, onPlay
 
   useEffect(() => {
     if (!active || view !== 'search' || !query.trim() || query.trim().toLowerCase() === lastSearchedRef.current) return undefined;
-    const timer = setTimeout(() => search(query), 420);
+    const timer = setTimeout(() => search(query), 250);
     return () => clearTimeout(timer);
   }, [query, view, active]);
 
@@ -295,6 +297,11 @@ export default function MusicSection({ api, active, onDownload, onNotice, onPlay
   const currentList = selectedList === 'liked' ? library.liked : selectedList === 'recent' ? library.recent : library.playlists.find((list) => list.id === selectedList)?.tracks || [];
   const personalMix = [...new Map([...library.liked, ...library.recent].map((song) => [song.id, song])).values()];
   const featuredSong = library.recent[0] || homeSongs[0];
+  const matchingPlaylists = library.playlists.filter((list) => list.name.toLowerCase().includes(query.trim().toLowerCase()));
+  const searchSongs = searchFilter === 'all' || searchFilter === 'songs' ? results.songs : [];
+  const searchArtists = searchFilter === 'all' || searchFilter === 'artists' ? results.artists : [];
+  const searchAlbums = searchFilter === 'all' || searchFilter === 'albums' ? results.albums : [];
+  const searchPlaylists = searchFilter === 'all' || searchFilter === 'playlists' ? matchingPlaylists : [];
   const row = (song, index, source, reorder = false) => <SongRow key={song.id} {...{ song, index, current, playing }}
     liked={library.liked.some((item) => item.id === song.id)} onPlay={(item) => playSong(item, source)}
     onArtist={openArtist} onLike={toggleLike} onDownload={onDownload}
@@ -303,9 +310,9 @@ export default function MusicSection({ api, active, onDownload, onNotice, onPlay
 
   return <Box className="music-section">
     <div className="music-ambient" aria-hidden="true">{ambientLayers.map((colors, index) => <div key={index} className={`music-ambient-layer ${ambientIndex === index ? 'active' : ''}`}>{colors.map((color, at) => <span key={at} className="music-ambient-blob" style={{ '--blob-color': color }} />)}</div>)}</div>
-    <Box className="music-subnav">
-      {[['home', 'Listen'], ['search', 'Search'], ['library', 'Your library']].map(([id, label]) => <button key={id} className={view === id ? 'active' : ''} onClick={() => { setView(id); }}>{label}</button>)}
-    </Box>
+    <Box className="music-navigation"><Box className="music-subnav">
+      {[['home', 'Listen'], ['library', 'Your library']].map(([id, label]) => <button key={id} className={view === id ? 'active' : ''} onClick={() => { setView(id); }}>{label}</button>)}
+    </Box><button className={`music-search-trigger ${view === 'search' ? 'active' : ''}`} onClick={() => setView('search')} aria-label="Search music"><SearchRounded fontSize="small" /><span>Search music</span></button></Box>
 
     {view === 'home' && <>
       {featuredSong && <section className="music-listening-spotlight" style={{ '--spotlight-art': `url("${featuredSong.thumbnail}")` }} aria-label={library.recent.length ? 'Continue listening' : 'Start listening'}>
@@ -329,15 +336,18 @@ export default function MusicSection({ api, active, onDownload, onNotice, onPlay
 
     {view === 'search' && <Box className="music-block music-search-view">
       <Typography variant="h5" fontWeight={700}>Search music</Typography>
-      <TextField fullWidth value={query} onChange={(event) => { const value = event.target.value; searchAbortRef.current?.abort(); ++searchRequestRef.current; lastSearchedRef.current = ''; setSearching(false); setResults({ songs: [], artists: [], albums: [] }); setSearchUnavailable(false); setQuery(value); }} onKeyDown={(event) => event.key === 'Enter' && search()} placeholder="Songs, artists, albums" inputProps={{ dir: 'auto', 'aria-label': 'Search music' }} InputProps={{ startAdornment: <InputAdornment position="start"><SearchRounded /></InputAdornment> }} />
+      <TextField autoFocus fullWidth value={query} onChange={(event) => { const value = event.target.value; searchAbortRef.current?.abort(); ++searchRequestRef.current; lastSearchedRef.current = ''; setSearching(false); setSearchCursor(-1); setResults({ songs: [], artists: [], albums: [] }); setSearchUnavailable(false); setQuery(value); }} onKeyDown={(event) => { if (['ArrowDown', 'ArrowUp'].includes(event.key) && results.songs.length) { event.preventDefault(); setSearchCursor((index) => Math.max(-1, Math.min(results.songs.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)))); } else if (event.key === 'Enter') { if (searchCursor >= 0 && results.songs[searchCursor]) playSong(results.songs[searchCursor], results.songs); else search(); } }} placeholder="Songs, artists, albums" inputProps={{ dir: 'auto', 'aria-label': 'Search music' }} InputProps={{ startAdornment: <InputAdornment position="start"><SearchRounded /></InputAdornment> }} />
+      <Box className="music-search-filters" role="group" aria-label="Filter music results">{[['all','All'],['songs','Songs'],['artists','Artists'],['albums','Albums'],['playlists','Playlists']].map(([id,label]) => <button key={id} className={searchFilter === id ? 'active' : ''} aria-pressed={searchFilter === id} onClick={() => setSearchFilter(id)}>{label}</button>)}</Box>
       {!query && !!recentSearches.length && <Box className="music-recent-searches"><Typography variant="subtitle2">Recent searches</Typography>{recentSearches.map((term) => <button key={term} onClick={() => search(term)}>{term}</button>)}<button className="clear" onClick={() => { setRecentSearches([]); localStorage.removeItem('ytgrab_music_searches'); }}>Clear</button></Box>}
-      {searching && <Box className="music-loading"><CircularProgress size={24} /></Box>}
+      {searching && <Box className="music-search-skeletons" aria-label="Searching music" aria-busy="true"><span /><span /><span /></Box>}
       {!searching && searchUnavailable && <Typography color="text.secondary" variant="body2">Some catalog results are unavailable from YouTube Music right now.</Typography>}
       <>
-        {!!results.songs.length && <><Typography variant="h6" fontWeight={700}>Songs</Typography><Box className="music-song-list">{results.songs.map((song, index) => row(song, index, results.songs))}</Box></>}
-        {!!results.artists.length && <><Typography variant="h6" fontWeight={700}>Artists</Typography><Box className="music-artists">{results.artists.map((artist) => <button key={artist.id} onClick={() => openArtist(artist.id, artist.name)}><Avatar src={artist.image} /><span dir="auto">{artist.name}</span></button>)}</Box></>}
-        {!!results.albums.length && <><Typography variant="h6" fontWeight={700}>Albums</Typography><Box className="music-art-grid">{results.albums.map((album) => <button key={album.id} className="music-art-card" onClick={() => openAlbum(album)}>{album.thumbnail ? <img src={album.thumbnail} alt="" /> : <Box className="music-album-placeholder"><LibraryMusicRounded /></Box>}<strong dir="auto">{album.title}</strong><span dir="auto">{album.artist}</span></button>)}</Box></>}
-        {!searching && !results.artists.length && !results.albums.length && !results.songs.length && <Box className="music-empty"><SearchRounded /><Typography>{query.trim() ? 'No results found. Try another search.' : 'Search for a song or artist to get started.'}</Typography></Box>}
+        {searchFilter === 'all' && !!results.songs.length && <Box className="music-top-result"><Typography variant="h6">Top result</Typography><button onClick={() => playSong(results.songs[0], results.songs)}><img src={results.songs[0].thumbnail} alt="" /><span><strong dir="auto">{results.songs[0].title}</strong><small dir="auto">{results.songs[0].artist}</small></span><PlayArrowRounded /></button></Box>}
+        {!!searchSongs.length && <><Typography variant="h6" fontWeight={700}>Songs</Typography><Box className="music-song-list">{searchSongs.map((song, index) => <Box key={song.id} className={searchCursor === index ? 'music-search-cursor' : ''}>{row(song, index, results.songs)}</Box>)}</Box></>}
+        {!!searchArtists.length && <><Typography variant="h6" fontWeight={700}>Artists</Typography><Box className="music-artists">{searchArtists.map((artist) => <button key={artist.id} onClick={() => openArtist(artist.id, artist.name)}><Avatar src={artist.image} /><span dir="auto">{artist.name}</span></button>)}</Box></>}
+        {!!searchAlbums.length && <><Typography variant="h6" fontWeight={700}>Albums</Typography><Box className="music-art-grid">{searchAlbums.map((album) => <button key={album.id} className="music-art-card" onClick={() => openAlbum(album)}>{album.thumbnail ? <img src={album.thumbnail} alt="" /> : <Box className="music-album-placeholder"><LibraryMusicRounded /></Box>}<strong dir="auto">{album.title}</strong><span dir="auto">{album.artist}</span></button>)}</Box></>}
+        {!!query.trim() && !!searchPlaylists.length && <><Typography variant="h6" fontWeight={700}>Your playlists</Typography><Box className="music-home-playlists">{searchPlaylists.map((list) => <button key={list.id} onClick={() => setSelectedList(list.id)}>{list.tracks[0]?.thumbnail ? <img src={list.tracks[0].thumbnail} alt="" /> : <LibraryMusicRounded />}<span><strong dir="auto">{list.name}</strong><small>{list.tracks.length} songs</small></span></button>)}</Box></>}
+        {!searching && !searchArtists.length && !searchAlbums.length && !searchSongs.length && (!query.trim() || !searchPlaylists.length) && <Box className="music-empty"><SearchRounded /><Typography>{query.trim() ? 'No results found. Try a different name or spelling.' : 'Search for a song, artist, album, or one of your playlists.'}</Typography></Box>}
       </>
     </Box>}
 
