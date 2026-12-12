@@ -100,6 +100,7 @@ export default function App({ mode, setMode }) {
   };
   const navigateShared = (id) => {
     if (id === 'downloads') { navigateTab('downloads'); return; }
+    if (id === 'search') { navigateTab('music', { musicView: { view: 'search' } }); return; }
     if (mediaMode === 'music') navigateTab('music', { musicView: { view: id === 'home' ? 'home' : id } });
     else navigateTab(id);
   };
@@ -403,14 +404,14 @@ export default function App({ mode, setMode }) {
       </>}
       <Box sx={{ display: tab === 'music' && !channelPage ? 'block' : 'none' }}>
         {musicMounted && <Suspense fallback={<Box className="music-loading">Opening music…</Box>}><MusicSection api={api} active={tab === 'music' && !channelPage}
-          files={files} onOpenDownloads={() => navigateTab('downloads')} onPlayerArtist={(id, name) => navigateTab('music', { owner: 'musicView', musicView: { view: 'artist', id, name } })} onNotice={setNotice} onDownload={(track) => startDownload({ ...track, channel: track.artist, channelId: track.artistId }, 'audio')} /></Suspense>}
+          files={files} subscriptions={subscriptions} onVideoFollow={toggleFollow} onVideoPlay={play} onVideoDownload={chooseDownload} onVideoChannel={openChannel} onVideoPlaylist={chooseVideoPlaylist} onOpenDownloads={() => navigateTab('downloads')} onPlayerArtist={(id, name) => navigateTab('music', { owner: 'musicView', musicView: { view: 'artist', id, name } })} onNotice={setNotice} onDownload={(track) => startDownload({ ...track, channel: track.artist, channelId: track.artistId }, 'audio')} /></Suspense>}
       </Box>
     </Box>
 
     <Paper component="nav" className="mobile-dock" elevation={0}>
       <Box className="unified-brand"><img src="/ytgrab-mark.png" alt="" /><strong>YTgrab</strong></Box>
       <Box className="media-switch media-switch-desktop" role="group" aria-label="Media mode"><button className={mediaMode === 'watch' ? 'active' : ''} onClick={() => switchMediaMode('watch')}>Watch</button><button className={mediaMode === 'music' ? 'active' : ''} onClick={() => switchMediaMode('music')}>Music</button></Box>
-      {navItems.filter((item) => ['home','search','library','downloads'].includes(item.id)).map(({ id, label, short, icon: Icon }) => { const selected = !channelPage && (mediaMode === 'music' && tab === 'music' ? (id === 'home' && (!musicDestination || musicDestination.view === 'home')) || musicDestination?.view === id : tab === id); return <button key={id} aria-label={label} className={selected ? 'active' : ''} onClick={() => navigateShared(id)} aria-current={selected ? 'page' : undefined}><Icon /><span className="nav-label-full">{label}</span><span className="nav-label-short">{short || label}</span></button>; })}
+      {navItems.filter((item) => ['home','search','library','downloads'].includes(item.id)).map(({ id, label, short, icon: Icon }) => { const selected = !channelPage && (tab === 'music' ? (id === 'home' && (!musicDestination || musicDestination.view === 'home')) || musicDestination?.view === id : tab === id); return <button key={id} aria-label={label} className={selected ? 'active' : ''} onClick={() => navigateShared(id)} aria-current={selected ? 'page' : undefined}><Icon /><span className="nav-label-full">{label}</span><span className="nav-label-short">{short || label}</span></button>; })}
       <button className="unified-settings" aria-label="Settings" onClick={() => navigateTab('settings')}><SettingsRounded /><span className="nav-label-full">Settings</span></button>
     </Paper>
 
