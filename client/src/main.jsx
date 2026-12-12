@@ -11,6 +11,7 @@ import './product.css';
 import './experience.css';
 import './music/music-tokens.css';
 import './music/music-redesign.css';
+import './unified-shell.css';
 
 function Root() {
   const [mode, setMode] = useState(() => localStorage.getItem('ytgrab_theme') || 'dark');

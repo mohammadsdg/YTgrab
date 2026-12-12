@@ -37,6 +37,8 @@ const navItems = [
 export default function App({ mode, setMode }) {
   const [auth, setAuth] = useState(null);
   const [tab, setTab] = useState(() => navItems.some((item) => `#${item.id}` === window.location.hash) ? window.location.hash.slice(1) : 'home');
+  const [mediaMode, setMediaMode] = useState(() => window.location.hash === '#music' ? 'music' : localStorage.getItem('ytgrab_media_mode') || 'watch');
+  const [musicDestination] = useDestination('musicView');
   const [musicMounted, setMusicMounted] = useState(tab === 'music');
   const [loadingMore, setLoadingMore] = useState(false);
   const [feed, setFeed] = useState([]);
@@ -90,6 +92,16 @@ export default function App({ mode, setMode }) {
     setChannelPage(null);
     setTab(id);
     if (window.location.hash !== `#${id}` || channelId || destinations) changeTab(id, destinations);
+  };
+  const switchMediaMode = (next) => {
+    setMediaMode(next);
+    localStorage.setItem('ytgrab_media_mode', next);
+    navigateTab(next === 'music' ? 'music' : 'home', next === 'music' ? { musicView: { view: 'home' } } : undefined);
+  };
+  const navigateShared = (id) => {
+    if (id === 'downloads') { navigateTab('downloads'); return; }
+    if (mediaMode === 'music') navigateTab('music', { musicView: { view: id === 'home' ? 'home' : id } });
+    else navigateTab(id);
   };
 
   useEffect(() => {
@@ -319,10 +331,11 @@ export default function App({ mode, setMode }) {
     loadPersonalData();
   }} />;
 
-  return <Box className={`app-shell ${tab === 'music' ? 'music-active' : ''}`}>
+  return <Box className={`app-shell unified-shell ${mediaMode === 'music' ? 'music-active' : ''}`}>
     <Box component="header" className="topbar">
       <img className="brand-mark small" src="/ytgrab-mark.png" alt="YTgrab" />
       <Typography className="topbar-destination">{navItems.find((item) => item.id === tab)?.label || 'YTgrab'}</Typography>
+      <Box className="media-switch media-switch-mobile" role="group" aria-label="Media mode"><button className={mediaMode === 'watch' ? 'active' : ''} onClick={() => switchMediaMode('watch')}>Watch</button><button className={mediaMode === 'music' ? 'active' : ''} onClick={() => switchMediaMode('music')}>Music</button></Box>
       <IconButton className="topbar-settings" onClick={() => navigateTab('settings')} aria-label="Open settings"><SettingsRounded /></IconButton>
     </Box>
 
@@ -395,7 +408,10 @@ export default function App({ mode, setMode }) {
     </Box>
 
     <Paper component="nav" className="mobile-dock" elevation={0}>
-      {navItems.map(({ id, label, short, icon: Icon }) => <button key={id} aria-label={label} className={!channelPage && tab === id ? 'active' : ''} onClick={() => navigateTab(id)} aria-current={!channelPage && tab === id ? 'page' : undefined}><Icon /><span className="nav-label-full">{label}</span><span className="nav-label-short">{short || label}</span></button>)}
+      <Box className="unified-brand"><img src="/ytgrab-mark.png" alt="" /><strong>YTgrab</strong></Box>
+      <Box className="media-switch media-switch-desktop" role="group" aria-label="Media mode"><button className={mediaMode === 'watch' ? 'active' : ''} onClick={() => switchMediaMode('watch')}>Watch</button><button className={mediaMode === 'music' ? 'active' : ''} onClick={() => switchMediaMode('music')}>Music</button></Box>
+      {navItems.filter((item) => ['home','search','library','downloads'].includes(item.id)).map(({ id, label, short, icon: Icon }) => { const selected = !channelPage && (mediaMode === 'music' && tab === 'music' ? (id === 'home' && (!musicDestination || musicDestination.view === 'home')) || musicDestination?.view === id : tab === id); return <button key={id} aria-label={label} className={selected ? 'active' : ''} onClick={() => navigateShared(id)} aria-current={selected ? 'page' : undefined}><Icon /><span className="nav-label-full">{label}</span><span className="nav-label-short">{short || label}</span></button>; })}
+      <button className="unified-settings" aria-label="Settings" onClick={() => navigateTab('settings')}><SettingsRounded /><span className="nav-label-full">Settings</span></button>
     </Paper>
 
     {player && <Suspense fallback={null}><PlaybackDialog player={player} closePlayer={closePlayer} playerQuality={playerQuality} setPlayerQuality={setPlayerQuality} preparePlayback={preparePlayback} playerStatus={playerStatus} setNotice={setNotice} chooseVideoPlaylist={chooseVideoPlaylist} onPlayed={recordPlayback} /></Suspense>}
