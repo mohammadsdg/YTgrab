@@ -1,7 +1,7 @@
 import { useDestination } from '../navigation';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import {
-  Box, Button, CircularProgress, Dialog, IconButton, Menu, MenuItem, Slider, Tooltip, Typography
+  Box, Button, CircularProgress, Dialog, IconButton, Menu, MenuItem, Slider, Tooltip, Typography, useMediaQuery
 } from '@mui/material';
 import {
   ArrowDownwardRounded, ArrowUpwardRounded, BedtimeRounded, CloseRounded, DownloadRounded,
@@ -74,6 +74,7 @@ export default function MusicPlayer({ current, artworkGlow, queue, audioRef, str
   const [speedAnchor, setSpeedAnchor] = useState(null);
   const [sleepAnchor, setSleepAnchor] = useState(null);
   const [moreAnchor, setMoreAnchor] = useState(null);
+  const mobile = useMediaQuery('(max-width:900px)');
 
   useEffect(() => {
     if (((expanded && visiblePanel === 'lyrics') || sidePanel === 'lyrics') && current) onLyrics();
@@ -168,7 +169,8 @@ export default function MusicPlayer({ current, artworkGlow, queue, audioRef, str
         </Box>
       </Dialog>
 
-      <Menu anchorEl={moreAnchor} open={Boolean(moreAnchor)} onClose={() => setMoreAnchor(null)}><MenuItem onClick={() => { setSleepAnchor(moreAnchor); setMoreAnchor(null); }}>Sleep timer</MenuItem><MenuItem onClick={() => { setSpeedAnchor(moreAnchor); setMoreAnchor(null); }}>Playback speed</MenuItem><MenuItem onClick={() => { setMoreAnchor(null); onAddPlaylist(); }}>Add to playlist</MenuItem><MenuItem onClick={() => { setMoreAnchor(null); onDownload(current); }}>Download audio</MenuItem></Menu>
+      <Menu anchorEl={moreAnchor} open={!mobile && Boolean(moreAnchor)} onClose={() => setMoreAnchor(null)}><MenuItem onClick={() => { setSleepAnchor(moreAnchor); setMoreAnchor(null); }}>Sleep timer</MenuItem><MenuItem onClick={() => { setSpeedAnchor(moreAnchor); setMoreAnchor(null); }}>Playback speed</MenuItem><MenuItem onClick={() => { setMoreAnchor(null); onAddPlaylist(); }}>Add to playlist</MenuItem><MenuItem onClick={() => { setMoreAnchor(null); onDownload(current); }}>Download audio</MenuItem></Menu>
+      <Dialog open={mobile && Boolean(moreAnchor)} onClose={() => setMoreAnchor(null)} PaperProps={{ className: 'music-track-sheet' }} aria-label="Track options"><Box className="music-track-sheet-handle" /><Box className="music-track-sheet-identity"><img src={current.thumbnail || `/api/thumbnail/${current.id}`} alt="" /><span><strong dir="auto">{current.title}</strong><small dir="auto">{current.artist}</small></span></Box><button onClick={() => { setMoreAnchor(null); onLike(); }}>{liked ? 'Unlike song' : 'Like song'}</button><button onClick={() => { setMoreAnchor(null); onAddPlaylist(); }}>Add to playlist</button><button onClick={() => { setSleepAnchor(moreAnchor); setMoreAnchor(null); }}>Sleep timer</button><button onClick={() => { setSpeedAnchor(moreAnchor); setMoreAnchor(null); }}>Playback speed</button><button onClick={() => { setMoreAnchor(null); onDownload(current); }}>Download audio</button>{current.artistId && <button onClick={() => { setMoreAnchor(null); onArtist(current.artistId, current.artist); }}>Go to artist</button>}</Dialog>
       <Menu anchorEl={speedAnchor} open={Boolean(speedAnchor)} onClose={() => setSpeedAnchor(null)}>{rates.map((value) => <MenuItem key={value} selected={rate === value} onClick={() => { onRate(value); setSpeedAnchor(null); }}>{value}×</MenuItem>)}</Menu>
       <Menu anchorEl={sleepAnchor} open={Boolean(sleepAnchor)} onClose={() => setSleepAnchor(null)}>{[[0, 'Off'], [15, '15 minutes'], [30, '30 minutes'], [60, '60 minutes'], ['track', 'After this song']].map(([value, label]) => <MenuItem key={value} onClick={() => { onSleep(value); setSleepAnchor(null); }}>{label}</MenuItem>)}</Menu>
     </>}
