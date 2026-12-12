@@ -4,7 +4,7 @@ import { ArrowBackRounded, DownloadRounded, HeadphonesRounded, MoreHorizRounded,
 import HlsPlayer from './HlsPlayer';
 import { formatDuration, textDirection } from '../utils';
 
-export default function PlaybackDialog({ player, closePlayer, playerQuality, setPlayerQuality, preparePlayback, playerStatus, setNotice, chooseVideoPlaylist, onPlayed, onListen, onDownload, onFollow, following, upNext = [], onPlayNext, onTime, resumeAt = 0 }) {
+export default function PlaybackDialog({ player, closePlayer, playerQuality, setPlayerQuality, preparePlayback, playerStatus, setNotice, chooseVideoPlaylist, onPlayed, onListen, onDownload, onFollow, following, upNext = [], onPlayNext, onTime, onEnded, resumeAt = 0 }) {
   const [menuAnchor, setMenuAnchor] = useState(null);
   const listen = () => { onListen?.(player); closePlayer(); };
   const selectQuality = (quality) => { setPlayerQuality(quality); preparePlayback(player, quality); setMenuAnchor(null); };
@@ -15,7 +15,7 @@ export default function PlaybackDialog({ player, closePlayer, playerQuality, set
         <main className="video-page-main">
           <div className="video-page-screen">
             {playerStatus?.id === player.id && playerStatus.status === 'done'
-              ? <HlsPlayer src={`${playerStatus.url}?v=1`} audioOnly={playerQuality === 'audio'} resumeAt={resumeAt} onTime={onTime} onPlayed={onPlayed} onError={(detail) => setNotice(`Playback failed: ${detail}`)} />
+              ? <HlsPlayer src={`${playerStatus.url}?v=1`} audioOnly={playerQuality === 'audio'} resumeAt={resumeAt} onTime={onTime} onEnded={onEnded} onPlayed={onPlayed} onError={(detail) => setNotice(`Playback failed: ${detail}`)} />
               : <Box className="player-preparing">{playerStatus?.status !== 'error' && <CircularProgress />}<Typography fontWeight={700}>{playerStatus?.status === 'converting' ? 'Making it browser-friendly…' : playerStatus?.status === 'error' ? 'Could not prepare this video' : `Preparing video${playerStatus?.progress ? ` · ${Math.round(playerStatus.progress)}%` : '…'}`}</Typography>{playerStatus?.error && <Typography color="error" variant="body2">{playerStatus.error}</Typography>}</Box>}
           </div>
           <h1 className="video-page-title" dir={textDirection(player.title)}>{player.title}</h1>

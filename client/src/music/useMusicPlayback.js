@@ -123,6 +123,7 @@ export default function useMusicPlayback({ api, active, onNotice, onPlayed, onTo
 
   const playSong = (song, source) => {
     if (current?.id === song.id && stream) { requestPlayback((value) => !value); return; }
+    if (current?.id === song.id && !stream) { resumePositionRef.current = Number(song.resumePosition) || elapsed; prepare(song); return; }
     setQueue(source?.length ? source : [song]);
     playHistoryRef.current = [];
     shuffleSeenRef.current.clear();
@@ -207,7 +208,7 @@ export default function useMusicPlayback({ api, active, onNotice, onPlayed, onTo
 
   const addToQueue = (song, next = false) => {
     if (!song) return;
-    if (!current) { playSong(song, [song]); return; }
+    if (!current) { setCurrent(cleanTrack(song)); setQueue([song]); setElapsed(0); setDuration(trackDuration(song)); setStream(''); setPlaying(false); return; }
     setQueue((items) => {
       const without = items.filter((item) => item.id !== song.id || item.id === current.id);
       const at = without.findIndex((item) => item.id === current.id);
@@ -216,6 +217,24 @@ export default function useMusicPlayback({ api, active, onNotice, onPlayed, onTo
       updated.splice(insert, 0, song);
       return updated;
     });
+  };
+  const selectVideo = (video) => {
+    if (!video?.id) return;
+    ++requestRef.current;
+    abortRef.current?.abort();
+    audioRef.current?.pause();
+    wantsPlayRef.current = false;
+    setPlaying(false); setStream(''); setStreamState('idle');
+    setQueue((items) => items.some((item) => item.id === video.id) ? items : [...items, video]);
+    setCurrent(cleanTrack(video));
+    const position = Number(video.resumePosition) || 0;
+    resumePositionRef.current = position;
+    setElapsed(position);
+    setDuration(trackDuration(video));
+  };
+  const syncVideoTime = (position, mediaDuration) => {
+    if (Number.isFinite(position)) { resumePositionRef.current = position; setElapsed(position); }
+    if (Number.isFinite(mediaDuration) && mediaDuration > 0) setDuration(mediaDuration);
   };
   const clearUpcoming = () => setQueue((items) => items.slice(0, Math.max(0, items.findIndex((item) => item.id === current?.id)) + 1));
 
@@ -384,7 +403,7 @@ export default function useMusicPlayback({ api, active, onNotice, onPlayed, onTo
     duration, setDuration, shuffle, repeat, rate, setRate,
     volume, setVolume, muted, setMuted, sleep, lyrics, lyricsLoading, lyricsOffsets,
     setLyricsOffsets, audioRef, prepare, playSong, playCollection, toggleShuffle, cycleRepeat,
-    playQueue, step, moveQueue, removeQueue, addToQueue, clearUpcoming, showLyrics, seek, closePlayer,
+    playQueue, step, moveQueue, removeQueue, addToQueue, selectVideo, syncVideoTime, clearUpcoming, showLyrics, seek, closePlayer,
     setSleepTimer, cancelPreparation
   };
 }

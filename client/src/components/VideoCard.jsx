@@ -7,7 +7,7 @@ export default function VideoCard({ video, subscriptions = [], onFollow, onPlay,
   const [anchor, setAnchor] = useState(null);
   const following = subscriptions.some((item) => item.id === video.channelId);
   const listen = () => { if (onListen) onListen(video); else { window.ytgrabPendingAudio = video; window.dispatchEvent(new CustomEvent('ytgrab:audio-play', { detail: video })); } };
-  const queue = () => onQueue ? onQueue(video) : window.dispatchEvent(new CustomEvent('ytgrab:audio-queue', { detail: video }));
+  const queue = () => { if (onQueue) onQueue(video); else { window.ytgrabPendingQueue = video; window.dispatchEvent(new CustomEvent('ytgrab:audio-queue', { detail: video })); } };
   const action = (callback) => () => { const trigger = anchor; setAnchor(null); callback(trigger); };
   return <Paper className={`video-card ${watched ? 'is-watched' : ''}`} elevation={0}>
     <Box className="video-thumb-frame">

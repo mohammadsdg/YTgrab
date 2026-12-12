@@ -12,8 +12,8 @@ Music Home uses quick picks and horizontally scrolling listening cards. Watch ca
 
 ## Open visual review
 
-The browser access host was unavailable during this work, so fresh after screenshots and a rendered comparison at 1440 × 900 and 390 × 844 could not be completed. Capture those views before treating the mockup match as final.
+The browser access host was unavailable during this work. A local headless Edge capture was also rejected by automatic approval review when launching the browser process. Fresh after screenshots and a rendered comparison at 1440 × 900 and 390 × 844 could not be completed. Capture those views before treating the mockup match as final.
 
 ## Remaining integration
 
-Videos can play and queue through the persistent audio player, but video playback still uses its existing HLS player and saved video playlists still use their existing storage. Merging both playback surfaces and both playlist stores into one model needs another pass with migration and end-to-end playback checks.
+Video playback now selects its item in the saved media queue; switching to Listen keeps that queue and resume position. The video surface still uses its existing HLS player, and saved video playlists still use their existing storage. Merging the two playlist stores into one model needs another pass with migration and end-to-end playback checks.

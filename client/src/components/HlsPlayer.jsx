@@ -3,7 +3,7 @@ import Plyr from 'plyr';
 import 'plyr/dist/plyr.css';
 import { playedRangeSeconds } from '../media-progress.mjs';
 
-export default function HlsPlayer({ src, onError, onPlayed, onTime, resumeAt = 0, audioOnly = false }) {
+export default function HlsPlayer({ src, onError, onPlayed, onTime, onEnded, resumeAt = 0, audioOnly = false }) {
   const hostRef = useRef(null);
 
   useEffect(() => {
@@ -38,6 +38,7 @@ export default function HlsPlayer({ src, onError, onPlayed, onTime, resumeAt = 0
     };
     video.addEventListener('error', handleMediaError);
     video.addEventListener('timeupdate', handleProgress);
+    video.addEventListener('ended', onEnded);
     video.addEventListener('loadedmetadata', startAtBeginning);
     video.addEventListener('loadeddata', startAtBeginning);
     video.addEventListener('canplay', startAtBeginning);
@@ -57,6 +58,7 @@ export default function HlsPlayer({ src, onError, onPlayed, onTime, resumeAt = 0
         video.pause();
         video.removeEventListener('error', handleMediaError);
         video.removeEventListener('timeupdate', handleProgress);
+        video.removeEventListener('ended', onEnded);
         video.removeEventListener('loadedmetadata', startAtBeginning);
         video.removeEventListener('loadeddata', startAtBeginning);
         video.removeEventListener('canplay', startAtBeginning);
@@ -102,6 +104,7 @@ export default function HlsPlayer({ src, onError, onPlayed, onTime, resumeAt = 0
       video.pause();
       video.removeEventListener('error', handleMediaError);
       video.removeEventListener('timeupdate', handleProgress);
+      video.removeEventListener('ended', onEnded);
       video.removeEventListener('loadedmetadata', startAtBeginning);
       video.removeEventListener('loadeddata', startAtBeginning);
       video.removeEventListener('canplay', startAtBeginning);

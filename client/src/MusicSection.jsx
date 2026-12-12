@@ -232,7 +232,7 @@ export default function MusicSection({ api, active, files = [], subscriptions = 
     duration, setDuration, shuffle, repeat, rate, setRate,
     volume, setVolume, muted, setMuted, sleep, lyrics, lyricsLoading, lyricsOffsets,
     setLyricsOffsets, audioRef, prepare, playSong, playCollection, toggleShuffle, cycleRepeat,
-    playQueue, step, moveQueue, removeQueue, addToQueue, clearUpcoming, showLyrics, seek, closePlayer,
+    playQueue, step, moveQueue, removeQueue, addToQueue, selectVideo, syncVideoTime, clearUpcoming, showLyrics, seek, closePlayer,
     setSleepTimer, cancelPreparation
   } = useMusicPlayback({ api, active, onNotice, onToggleLike: toggleLike, onPlayed: (song) => updateLibrary((old) => ({
     ...old, recent: [song, ...old.recent.filter((item) => item.id !== song.id)].slice(0, 100)
@@ -240,12 +240,20 @@ export default function MusicSection({ api, active, files = [], subscriptions = 
   useEffect(() => {
     const asTrack = (video) => video && ({ ...video, artist: video.artist || video.channel || video.uploader, thumbnail: video.thumbnail || `/api/thumbnail/${video.id}` });
     const playVideoAudio = (event) => { const track = asTrack(event.detail); if (track?.id) { window.ytgrabPendingAudio = null; playSong(track, [track]); } };
-    const queueVideoAudio = (event) => { const track = asTrack(event.detail); if (track?.id) { addToQueue(track); onNotice('Added to queue.'); } };
+    const queueVideoAudio = (event) => { const track = asTrack(event.detail); if (track?.id) { window.ytgrabPendingQueue = null; addToQueue(track); onNotice('Added to queue.'); } };
+    const selectVideoItem = (event) => { const track = asTrack(event.detail); if (track?.id) { window.ytgrabPendingVideo = null; selectVideo(track); } };
+    const updateVideoTime = (event) => syncVideoTime(event.detail?.position, event.detail?.duration);
+    const advanceQueue = () => step(1, true);
     window.addEventListener('ytgrab:audio-play', playVideoAudio);
     window.addEventListener('ytgrab:audio-queue', queueVideoAudio);
+    window.addEventListener('ytgrab:video-select', selectVideoItem);
+    window.addEventListener('ytgrab:video-time', updateVideoTime);
+    window.addEventListener('ytgrab:queue-next', advanceQueue);
     if (window.ytgrabPendingAudio) playVideoAudio({ detail: window.ytgrabPendingAudio });
-    return () => { window.removeEventListener('ytgrab:audio-play', playVideoAudio); window.removeEventListener('ytgrab:audio-queue', queueVideoAudio); };
-  }, [playSong, addToQueue, onNotice]);
+    if (window.ytgrabPendingVideo) selectVideoItem({ detail: window.ytgrabPendingVideo });
+    if (window.ytgrabPendingQueue) queueVideoAudio({ detail: window.ytgrabPendingQueue });
+    return () => { window.removeEventListener('ytgrab:audio-play', playVideoAudio); window.removeEventListener('ytgrab:audio-queue', queueVideoAudio); window.removeEventListener('ytgrab:video-select', selectVideoItem); window.removeEventListener('ytgrab:video-time', updateVideoTime); window.removeEventListener('ytgrab:queue-next', advanceQueue); };
+  }, [playSong, addToQueue, selectVideo, syncVideoTime, step, onNotice]);
   const artworkPalette = useArtworkPalette(current);
   const [ambientLayers, setAmbientLayers] = useState([artworkPalette, artworkPalette]);
   const [ambientIndex, setAmbientIndex] = useState(0);

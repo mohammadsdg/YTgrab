@@ -328,9 +328,12 @@ export default function App({ mode, setMode }) {
   };
 
   const selectedVideoPlaylist = videoPlaylists.find((item) => item.id === videoPlaylistView);
-  const listenToVideo = (video) => { const track = { ...video, resumePosition: videoProgress[video.id]?.position || 0 }; window.ytgrabPendingAudio = track; window.dispatchEvent(new CustomEvent('ytgrab:audio-play', { detail: track })); };
+  const playVideo = (video) => { const track = { ...video, resumePosition: videoProgress[video.id]?.position || 0 }; window.ytgrabPendingVideo = track; window.dispatchEvent(new CustomEvent('ytgrab:video-select', { detail: track })); play(video); };
+  const listenToVideo = (video) => { const track = { ...video, resumePosition: window.ytgrabVideoPosition?.id === video.id ? window.ytgrabVideoPosition.position : videoProgress[video.id]?.position || 0 }; window.ytgrabPendingAudio = track; window.dispatchEvent(new CustomEvent('ytgrab:audio-play', { detail: track })); };
   const saveVideoProgress = (position, duration) => {
     if (!player?.id || !Number.isFinite(position) || !Number.isFinite(duration) || duration <= 0) return;
+    window.ytgrabVideoPosition = { id: player.id, position };
+    window.dispatchEvent(new CustomEvent('ytgrab:video-time', { detail: { position, duration } }));
     setVideoProgress((current) => { if (Math.abs(position - (current[player.id]?.position || 0)) < 3) return current; return { ...current, [player.id]: { position, duration } }; });
   };
   const watchedIds = new Set(history.map((item) => item.id));
@@ -371,7 +374,7 @@ export default function App({ mode, setMode }) {
             {channelPage.channel.description && <Typography dir={textDirection(channelPage.channel.description)} className="channel-description" color="text.secondary">{channelPage.channel.description}</Typography>}
           </Box>
           <Typography className="section-title">Videos</Typography>
-          <Box className="video-grid">{channelPage.videos.map((video) => <VideoCard key={video.id} video={video} subscriptions={subscriptions} onFollow={toggleFollow} onPlay={play} onDownload={chooseDownload} onChannel={openChannel} onPlaylist={chooseVideoPlaylist} />)}</Box>
+          <Box className="video-grid">{channelPage.videos.map((video) => <VideoCard key={video.id} video={video} subscriptions={subscriptions} onFollow={toggleFollow} onPlay={playVideo} onDownload={chooseDownload} onChannel={openChannel} onPlaylist={chooseVideoPlaylist} />)}</Box>
           <Box ref={loadMoreRef} className="load-more-sentinel">{loadingMore && <CircularProgress size={26} />}</Box>
         </>}
       </> : <>
@@ -380,7 +383,7 @@ export default function App({ mode, setMode }) {
         <Box className="watch-filter-row" role="group" aria-label="Filter videos">{['All','Unwatched','Podcasts'].map((filter) => <button key={filter} className={watchFilter === filter ? 'active' : ''} aria-pressed={watchFilter === filter} onClick={() => setWatchFilter(filter)}>{filter}</button>)}</Box>
 
         {feedLoading && !feed.length ? <VideoSkeleton />
-          : visibleFeed.length ? <Box className="video-grid">{visibleFeed.map((video) => <VideoCard key={video.id} video={video} watched={watchedIds.has(video.id)} progress={videoProgress[video.id]?.duration ? videoProgress[video.id].position / videoProgress[video.id].duration : 0} onListen={listenToVideo} subscriptions={subscriptions} onFollow={toggleFollow} onPlay={play} onDownload={chooseDownload} onChannel={openChannel} onPlaylist={chooseVideoPlaylist} />)}</Box>
+          : visibleFeed.length ? <Box className="video-grid">{visibleFeed.map((video) => <VideoCard key={video.id} video={video} watched={watchedIds.has(video.id)} progress={videoProgress[video.id]?.duration ? videoProgress[video.id].position / videoProgress[video.id].duration : 0} onListen={listenToVideo} subscriptions={subscriptions} onFollow={toggleFollow} onPlay={playVideo} onDownload={chooseDownload} onChannel={openChannel} onPlaylist={chooseVideoPlaylist} />)}</Box>
           : feed.length ? <EmptyState icon={SubscriptionsRounded} title={`No ${watchFilter.toLowerCase()} videos yet`} text="Try another filter or follow more channels." />
           : <EmptyState icon={SubscriptionsRounded} title="Your feed starts with people" text="Follow a few channels and their newest videos will show up here." action={<Button onClick={() => navigateTab('search')} startIcon={<AddRounded />}>Find channels</Button>} />}
         {feed.length > 0 && <Box ref={loadMoreRef} className="load-more-sentinel">{loadingMore && <CircularProgress size={26} />}</Box>}
@@ -392,7 +395,7 @@ export default function App({ mode, setMode }) {
           <Typography color="text.secondary">Find a video or paste a YouTube link.</Typography>
           <TextField className="big-search" fullWidth value={query} onChange={(e) => { setQuery(e.target.value); setSearchHasMore(false); }} onKeyDown={(e) => e.key === 'Enter' && search()} placeholder="Linux, cooking, a video link…" inputProps={{ dir: 'auto' }} InputProps={{ startAdornment: <InputAdornment position="start"><SearchRounded /></InputAdornment>, endAdornment: <Button onClick={search} disabled={busy}>{busy ? 'Looking…' : 'Search'}</Button> }} />
         </Box>
-        <Box className="video-grid">{results.map((video) => <VideoCard key={video.id} video={video} subscriptions={subscriptions} onFollow={toggleFollow} onPlay={play} onDownload={chooseDownload} onChannel={openChannel} onPlaylist={chooseVideoPlaylist} />)}</Box>
+        <Box className="video-grid">{results.map((video) => <VideoCard key={video.id} video={video} subscriptions={subscriptions} onFollow={toggleFollow} onPlay={playVideo} onDownload={chooseDownload} onChannel={openChannel} onPlaylist={chooseVideoPlaylist} />)}</Box>
         <Box ref={loadMoreRef} className="load-more-sentinel">{loadingMore && <CircularProgress size={26} />}</Box>
       </>}
 
@@ -403,7 +406,7 @@ export default function App({ mode, setMode }) {
         history={history} files={files} historyOpen={historyOpen} setHistoryOpen={setHistoryOpen}
         setTab={navigateTab} setVideoPlaylistView={setVideoPlaylistView}
         onCreatePlaylist={() => openCreate({})} openChannel={openChannel} toggleFollow={toggleFollow}
-        play={play} chooseDownload={chooseDownload} chooseVideoPlaylist={chooseVideoPlaylist}
+        play={playVideo} chooseDownload={chooseDownload} chooseVideoPlaylist={chooseVideoPlaylist}
         removeVideoFromPlaylist={removeVideoFromPlaylist} deleteVideoPlaylist={deleteVideoPlaylist} deleteFile={deleteFile}
       /></Suspense>}
 
@@ -417,7 +420,7 @@ export default function App({ mode, setMode }) {
       </>}
       <Box sx={{ display: tab === 'music' && !channelPage ? 'block' : 'none' }}>
         {musicMounted && <Suspense fallback={<Box className="music-loading">Opening music…</Box>}><MusicSection api={api} active={tab === 'music' && !channelPage}
-          files={files} subscriptions={subscriptions} onVideoFollow={toggleFollow} onVideoPlay={play} onVideoDownload={chooseDownload} onVideoChannel={openChannel} onVideoPlaylist={chooseVideoPlaylist} onOpenDownloads={() => navigateTab('downloads')} onPlayerArtist={(id, name) => navigateTab('music', { owner: 'musicView', musicView: { view: 'artist', id, name } })} onNotice={setNotice} onDownload={(track) => startDownload({ ...track, channel: track.artist, channelId: track.artistId }, 'audio')} /></Suspense>}
+          files={files} subscriptions={subscriptions} onVideoFollow={toggleFollow} onVideoPlay={playVideo} onVideoDownload={chooseDownload} onVideoChannel={openChannel} onVideoPlaylist={chooseVideoPlaylist} onOpenDownloads={() => navigateTab('downloads')} onPlayerArtist={(id, name) => navigateTab('music', { owner: 'musicView', musicView: { view: 'artist', id, name } })} onNotice={setNotice} onDownload={(track) => startDownload({ ...track, channel: track.artist, channelId: track.artistId }, 'audio')} /></Suspense>}
       </Box>
     </Box>
 
@@ -428,7 +431,7 @@ export default function App({ mode, setMode }) {
       <button className="unified-settings" aria-label="Settings" onClick={() => navigateTab('settings')}><SettingsRounded /><span className="nav-label-full">Settings</span></button>
     </Paper>
 
-    {player && <Suspense fallback={null}><PlaybackDialog player={player} closePlayer={closePlayer} playerQuality={playerQuality} setPlayerQuality={setPlayerQuality} preparePlayback={preparePlayback} playerStatus={playerStatus} setNotice={setNotice} chooseVideoPlaylist={chooseVideoPlaylist} onPlayed={recordPlayback} onListen={listenToVideo} onDownload={chooseDownload} onFollow={toggleFollow} following={subscriptions.some((item) => item.id === player.channelId)} upNext={feed} onPlayNext={play} onTime={saveVideoProgress} resumeAt={videoProgress[player.id]?.position || 0} /></Suspense>}
+    {player && <Suspense fallback={null}><PlaybackDialog player={player} closePlayer={closePlayer} playerQuality={playerQuality} setPlayerQuality={setPlayerQuality} preparePlayback={preparePlayback} playerStatus={playerStatus} setNotice={setNotice} chooseVideoPlaylist={chooseVideoPlaylist} onPlayed={recordPlayback} onListen={listenToVideo} onDownload={chooseDownload} onFollow={toggleFollow} following={subscriptions.some((item) => item.id === player.channelId)} upNext={feed} onPlayNext={playVideo} onTime={saveVideoProgress} onEnded={() => { closePlayer(); window.dispatchEvent(new Event('ytgrab:queue-next')); }} resumeAt={videoProgress[player.id]?.position || 0} /></Suspense>}
 
     <Menu anchorEl={downloadChoice?.anchor || null} open={Boolean(downloadChoice)} onClose={() => setDownloadChoice(null)} PaperProps={{ className: 'download-menu' }}>
       {[['audio', 'Best audio'], ['480', 'Video · 480p'], ['720', 'Video · 720p'], ['1080', 'Video · 1080p'], ['best', 'Best available video']].map(([quality, label]) => <MenuItem key={quality} onClick={() => {
