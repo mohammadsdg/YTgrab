@@ -146,7 +146,7 @@ export default function MusicPlayer({ current, artworkGlow, queue, audioRef, str
           <Box className="np-header" onTouchStart={(event) => { touchStart.current = event.touches[0]?.clientY; }} onTouchEnd={(event) => { if (touchStart.current != null && event.changedTouches[0]?.clientY - touchStart.current > 75) { backSheet(); } touchStart.current = null; }}><IconButton className="return-control" aria-label={panel ? 'Back to now playing' : 'Close now playing'} onClick={backSheet}><KeyboardArrowDownRounded /></IconButton>
             <span>{panel === 'queue' ? 'Up next' : panel === 'lyrics' ? 'Lyrics' : panel === 'details' ? 'Track details' : 'Now playing'}</span>
             <IconButton aria-label="Track options" onClick={(event) => setMoreAnchor(event.currentTarget)}><MoreHorizRounded /></IconButton></Box>
-          <Box className="np-main">
+          <Box className={`np-main ${panel === 'details' ? 'np-main-details' : ''}`}>
             <Box className="np-art-column">
               <img key={current.id} className="np-art" src={current.thumbnail || `/api/thumbnail/${current.id}`} alt="Album artwork" />
               <Box className="np-track"><Box><Typography variant="h4" fontWeight={800} dir="auto">{current.title}</Typography><button dir="auto" onClick={() => onArtist(current.artistId, current.artist)} disabled={!current.artistId}>{current.artist}</button></Box><IconButton onClick={onLike} color={liked ? 'primary' : 'default'} aria-label={liked ? 'Unlike song' : 'Like song'}>{liked ? <FavoriteRounded /> : <FavoriteBorderRounded />}</IconButton></Box>
