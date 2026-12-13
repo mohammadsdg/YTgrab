@@ -90,3 +90,9 @@ body .music-player.music-player { left: 220px; right: 20px; bottom: 16px; width:
   .now-playing .np-controls .np-play { width:72px; height:72px; border-radius:50%; color:#4c1d95; background:#fff; box-shadow:0 0 32px rgba(168,85,247,.35); }
   .now-playing .np-controls .np-play:hover { background:#fff; }
 }
+
+.music-player .music-player-timeline .MuiSlider-rail,.music-player .music-player-timeline .MuiSlider-track { height:4px; border:0; }
+.music-player .music-player-timeline .MuiSlider-rail { color:rgba(255,255,255,.32); opacity:1; }
+.music-player .music-player-timeline .MuiSlider-track { color:#bb7bf2; }
+.music-player .music-player-timeline .MuiSlider-thumb { min-width:0; width:12px; height:12px; color:#f5f3ff; box-shadow:0 0 0 4px rgba(168,85,247,.16); transition:box-shadow 180ms cubic-bezier(.2,.8,.2,1),transform 180ms cubic-bezier(.2,.8,.2,1); }
+.music-player .music-player-timeline .MuiSlider-thumb:hover,.music-player .music-player-timeline .MuiSlider-thumb.Mui-focusVisible { box-shadow:0 0 0 8px rgba(168,85,247,.22); }

@@ -193,3 +193,29 @@ body .MuiDialog-paper.unified-video-page { width:100vw; max-width:100vw; height:
   .video-page-grid { grid-template-columns:minmax(0,1fr) clamp(250px,22vw,340px); gap:clamp(24px,3vw,48px); }
   .video-page-screen { max-height:none; aspect-ratio:16/9; }
 }
+
+/* Keep the Music rail focused on destinations; the mode switch sits below them. */
+.unified-shell .music-brand-square { display:grid; place-items:center; }
+.unified-shell .music-brand-square svg { width:20px; height:20px; color:#fff; filter:drop-shadow(0 1px 3px rgba(29,8,66,.55)); }
+@media (min-width:901px) {
+  .unified-shell.music-active .media-switch-desktop { display:none; }
+  .unified-shell .mobile-dock .unified-mode-link { margin-top:auto; color:#b8b0d6; }
+  .unified-shell.music-active .mobile-dock .unified-settings { margin-top:0; }
+  .unified-shell .unified-brand { margin-bottom:10px; }
+}
+@media (max-width:900px) { .unified-shell .mobile-dock .unified-mode-link { display:none; } }
+.unified-shell .music-search-view.music-block { margin-top:0; }
+.unified-shell .music-search-view > .MuiTypography-h5 { display:none; }
+.unified-shell .music-search-view .MuiOutlinedInput-root { min-height:58px; border-radius:999px; background:rgba(255,255,255,.07); transition:background-color 220ms cubic-bezier(.2,.8,.2,1),box-shadow 220ms cubic-bezier(.2,.8,.2,1); }
+.unified-shell .music-search-view .MuiOutlinedInput-root.Mui-focused { background:rgba(168,85,247,.12); box-shadow:0 0 0 4px rgba(168,85,247,.14); }
+.unified-shell .music-search-filters { margin:18px 0 28px; gap:8px; }
+.unified-shell .music-search-filters button { min-height:40px; padding:0 17px; border:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.07); color:#c8c0df; transition:background-color 220ms cubic-bezier(.2,.8,.2,1),border-color 220ms cubic-bezier(.2,.8,.2,1),color 220ms cubic-bezier(.2,.8,.2,1),transform 220ms cubic-bezier(.2,.8,.2,1); }
+.unified-shell .music-search-filters button:hover { transform:translateY(-1px); background:rgba(168,85,247,.16); }
+.unified-shell .music-search-filters button.active { border-color:rgba(192,132,252,.6); color:#fff; background:linear-gradient(135deg,#a855f7,#7c3aed); }
+.unified-shell .mobile-dock > button { transition:background-color 220ms cubic-bezier(.2,.8,.2,1),color 220ms cubic-bezier(.2,.8,.2,1),border-color 220ms cubic-bezier(.2,.8,.2,1),transform 220ms cubic-bezier(.2,.8,.2,1); }
+.unified-shell .mobile-dock > button:hover { transform:translateY(-1px); }
+.unified-shell .music-artists button,.unified-shell .music-art-card,.unified-shell .music-song { transition:background-color 220ms cubic-bezier(.2,.8,.2,1),transform 220ms cubic-bezier(.2,.8,.2,1),box-shadow 220ms cubic-bezier(.2,.8,.2,1); }
+.unified-shell .music-artists button:hover,.unified-shell .music-art-card:hover { transform:translateY(-3px); }
+.unified-shell .music-search-view .music-artists,.unified-shell .music-search-view .music-song-list,.unified-shell .music-search-view .music-art-grid { animation:music-result-in 260ms cubic-bezier(.2,.8,.2,1) both; }
+@keyframes music-result-in { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion:reduce) { .unified-shell .music-search-view .music-artists,.unified-shell .music-search-view .music-song-list,.unified-shell .music-search-view .music-art-grid { animation:none; } .unified-shell .music-search-filters button,.unified-shell .mobile-dock > button,.unified-shell .music-artists button,.unified-shell .music-art-card,.unified-shell .music-song { transition:none; } }

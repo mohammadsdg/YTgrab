@@ -13,7 +13,6 @@ import MusicPlayer from './music/MusicPlayer';
 import SongRow, { time } from './music/MusicSongRow';
 import useMusicPlayback from './music/useMusicPlayback';
 import useArtworkPalette from './music/useArtworkPalette';
-import VideoCard from './components/VideoCard';
 import { cleanTrack } from './music/metadata.mjs';
 
 const emptyLibrary = { liked: [], artists: [], albums: [], playlists: [], recent: [] };
@@ -23,7 +22,7 @@ const moods = [
   ['Acoustic', 'acoustic songs']
 ];
 
-export default function MusicSection({ api, active, files = [], subscriptions = [], onVideoFollow, onVideoPlay, onVideoDownload, onVideoChannel, onVideoPlaylist, onOpenDownloads, onDownload, onNotice, onPlayerArtist }) {
+export default function MusicSection({ api, active, files = [], onOpenDownloads, onDownload, onNotice, onPlayerArtist }) {
   const [destination, openDestination, goBack] = useDestination('musicView');
   const view = destination?.view || 'home';
   const selectedList = destination?.list;
@@ -130,31 +129,37 @@ export default function MusicSection({ api, active, files = [], subscriptions = 
   const search = async (term = query) => {
     const value = term.trim();
     if (!value) { searchAbortRef.current?.abort(); setSearching(false); return; }
-    lastSearchedRef.current = value.toLowerCase();
+    const cacheKey = value.toLowerCase();
+    lastSearchedRef.current = `${cacheKey}:${searchFilter}`;
     setQuery(value);
     setView('search');
     const request = ++searchRequestRef.current;
     searchAbortRef.current?.abort();
     const controller = new AbortController();
     searchAbortRef.current = controller;
-    const cached = searchCacheRef.current.get(value.toLowerCase());
-    setResults(cached || { videos: [], songs: [], artists: [], albums: [] });
+    const cached = searchCacheRef.current.get(cacheKey) || { results: { videos: [], songs: [], artists: [], albums: [] }, fetched: new Set() };
+    const next = { ...cached.results };
+    const fetched = new Set(cached.fetched);
+    const wanted = searchFilter === 'all' ? ['songs', 'artists', 'albums'] : searchFilter === 'playlists' ? [] : [searchFilter];
+    const missing = wanted.filter((type) => !fetched.has(type));
+    setResults(next);
     setSearchUnavailable(false);
-    setSearching(true);
-    const next = { videos: [], songs: [], artists: [], albums: [] };
-    const attempts = await Promise.allSettled(['videos', 'songs', 'artists', 'albums'].map((type) =>
-      api(type === 'videos' ? `/api/search?q=${encodeURIComponent(value)}&page=1` : `/api/music/search?q=${encodeURIComponent(value)}&type=${type}`, { signal: controller.signal }).then((data) => {
-        next[type] = type === 'videos' ? data.results || [] : type === 'songs' ? (data.items || []).map(cleanTrack) : data.items || [];
+    setSearching(missing.length > 0);
+    if (!missing.length) return;
+    const attempts = await Promise.allSettled(missing.map((type) =>
+      api(`/api/music/search?q=${encodeURIComponent(value)}&type=${type}`, { signal: controller.signal }).then((data) => {
+        next[type] = type === 'songs' ? (data.items || []).map(cleanTrack) : data.items || [];
+        if (!data.unavailable) fetched.add(type);
+        searchCacheRef.current.set(cacheKey, { results: { ...next }, fetched: new Set(fetched) });
         if (request === searchRequestRef.current) setResults({ ...next });
         return data;
       })
     ));
     if (request !== searchRequestRef.current) return;
+    setResults({ ...next });
+    setSearchUnavailable(attempts.some((item) => item.status === 'rejected' || item.value.unavailable));
     if (attempts.every((item) => item.status === 'rejected')) onNotice('Music search is unavailable. Try again.');
     else {
-      setResults(next);
-      setSearchUnavailable(attempts.some((item) => item.status === 'fulfilled' && item.value.unavailable));
-      searchCacheRef.current.set(value.toLowerCase(), next);
       if (searchCacheRef.current.size > 12) searchCacheRef.current.delete(searchCacheRef.current.keys().next().value);
       setRecentSearches((old) => {
         const updated = [value, ...old.filter((item) => item.toLowerCase() !== value.toLowerCase())].slice(0, 8);
@@ -166,10 +171,10 @@ export default function MusicSection({ api, active, files = [], subscriptions = 
   };
 
   useEffect(() => {
-    if (!active || view !== 'search' || !query.trim() || query.trim().toLowerCase() === lastSearchedRef.current) return undefined;
+    if (!active || view !== 'search' || !query.trim() || `${query.trim().toLowerCase()}:${searchFilter}` === lastSearchedRef.current) return undefined;
     const timer = setTimeout(() => search(query), 250);
     return () => clearTimeout(timer);
-  }, [query, view, active]);
+  }, [query, searchFilter, view, active]);
 
   const openArtist = (id, name = '') => id && openDestination({ view: 'artist', id, name });
   const openAlbum = album => openDestination({ view: 'album', album });
@@ -326,7 +331,6 @@ export default function MusicSection({ api, active, files = [], subscriptions = 
   const quickPickSongs = personalMix.length ? personalMix : homeSongs;
   const matchingPlaylists = library.playlists.filter((list) => list.name.toLowerCase().includes(query.trim().toLowerCase()));
   const searchSongs = searchFilter === 'all' || searchFilter === 'songs' ? results.songs : [];
-  const searchVideos = searchFilter === 'all' || searchFilter === 'videos' ? results.videos || [] : searchFilter === 'podcasts' ? (results.videos || []).filter((item) => /podcast|radio|episode/i.test(`${item.title} ${item.channel}`)) : [];
   const searchArtists = searchFilter === 'all' || searchFilter === 'artists' ? results.artists : [];
   const searchAlbums = searchFilter === 'all' || searchFilter === 'albums' ? results.albums : [];
   const searchPlaylists = searchFilter === 'all' || searchFilter === 'playlists' ? matchingPlaylists : [];
@@ -353,7 +357,7 @@ export default function MusicSection({ api, active, files = [], subscriptions = 
       {!!library.playlists.length && <Box className="music-block"><Box className="music-section-line"><Typography variant="h5" fontWeight={700}>Your playlists</Typography><Button onClick={() => setView('library')}>See all</Button></Box><Box className="music-home-playlists">{library.playlists.slice(0, 6).map((list) => <button key={list.id} onClick={() => { setSelectedList(list.id); }}>{list.tracks[0]?.thumbnail ? <img src={list.tracks[0].thumbnail} alt="" /> : <LibraryMusicRounded />}<span><strong dir="auto">{list.name}</strong><small>{list.tracks.length} songs</small></span></button>)}</Box></Box>}
       {!!recentAudioDownloads.length && <Box className="music-block"><Box className="music-section-line"><Typography variant="h5" fontWeight={700}>Recent downloads</Typography><Button onClick={onOpenDownloads}>See all</Button></Box><Box className="music-downloads-row">{recentAudioDownloads.map((file) => <button key={file.name} onClick={onOpenDownloads}>{file.thumbnail ? <img src={file.thumbnail} alt="" /> : <LibraryMusicRounded />}<strong dir="auto">{file.title || file.name}</strong><span dir="auto">{file.channel || 'Saved music'}</span></button>)}</Box></Box>}
       {!!library.albums.length && <Box className="music-block"><Typography variant="h5" fontWeight={700}>Saved albums</Typography><Box className="music-art-grid">{library.albums.slice(0, 6).map((album) => <button key={album.id} className="music-art-card" onClick={() => openAlbum(album)}>{album.thumbnail ? <img src={album.thumbnail} alt="" /> : <Box className="music-album-placeholder"><LibraryMusicRounded /></Box>}<strong dir="auto">{album.title}</strong><span dir="auto">{album.artist}</span></button>)}</Box></Box>}
-      {!!library.artists.length && <Box className="music-block"><Typography variant="h5" fontWeight={700}>Artists you follow</Typography><Box className="music-artists">{library.artists.map((artist) => <button key={artist.id} onClick={() => openArtist(artist.id, artist.name)}><Avatar src={artist.image} /><span dir="auto">{artist.name}</span></button>)}</Box></Box>}
+      {!!library.artists.length && <Box className="music-block"><Typography variant="h5" fontWeight={700}>Artists you follow</Typography><Box className="music-artists">{library.artists.map((artist) => <button key={artist.id} onClick={() => openArtist(artist.id, artist.name)}><Avatar src={artist.image}>{artist.name?.[0]}</Avatar><span dir="auto">{artist.name}</span></button>)}</Box></Box>}
       <Box className="music-block"><Typography variant="h5" fontWeight={700}>Explore a sound</Typography><Box className="music-moods">{moods.map(([name, term]) => <button key={name} onClick={() => search(term)}>{name}<SearchRounded fontSize="small" /></button>)}</Box></Box>
       {!library.recent.length && !library.liked.length && <Box className="music-block"><Typography variant="h5" fontWeight={700}>From the catalog</Typography>{homeSongs.length ? <Box className="music-song-list">{homeSongs.slice(0, 12).map((song, index) => row(song, index, homeSongs))}</Box> : <Box className="music-loading">{homeLoading ? <CircularProgress size={24} /> : 'Search for music to fill this space.'}</Box>}</Box>}
     </>}
@@ -361,18 +365,17 @@ export default function MusicSection({ api, active, files = [], subscriptions = 
     {view === 'search' && <Box className="music-block music-search-view">
       <Typography variant="h5" fontWeight={700}>Search music</Typography>
       <TextField autoFocus fullWidth value={query} onChange={(event) => { const value = event.target.value; searchAbortRef.current?.abort(); ++searchRequestRef.current; lastSearchedRef.current = ''; setSearching(false); setSearchCursor(-1); setResults({ videos: [], songs: [], artists: [], albums: [] }); setSearchUnavailable(false); setQuery(value); }} onKeyDown={(event) => { if (['ArrowDown', 'ArrowUp'].includes(event.key) && results.songs.length) { event.preventDefault(); setSearchCursor((index) => Math.max(-1, Math.min(results.songs.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)))); } else if (event.key === 'Enter') { if (searchCursor >= 0 && results.songs[searchCursor]) playSong(results.songs[searchCursor], results.songs); else search(); } }} placeholder="Videos, songs, artists, albums" inputProps={{ dir: 'auto', 'aria-label': 'Search media' }} InputProps={{ startAdornment: <InputAdornment position="start"><SearchRounded /></InputAdornment> }} />
-      <Box className="music-search-filters" role="group" aria-label="Filter results">{[['all','All'],['videos','Videos'],['songs','Songs'],['artists','Artists'],['albums','Albums'],['playlists','Playlists'],['podcasts','Podcasts']].map(([id,label]) => <button key={id} className={searchFilter === id ? 'active' : ''} aria-pressed={searchFilter === id} onClick={() => setSearchFilter(id)}>{label}</button>)}</Box>
+      <Box className="music-search-filters" role="group" aria-label="Filter results">{[['all','All'],['songs','Songs'],['artists','Artists'],['albums','Albums'],['playlists','Playlists']].map(([id,label]) => <button key={id} className={searchFilter === id ? 'active' : ''} aria-pressed={searchFilter === id} onClick={() => setSearchFilter(id)}>{label}</button>)}</Box>
       {!query && !!recentSearches.length && <Box className="music-recent-searches"><Typography variant="subtitle2">Recent searches</Typography>{recentSearches.map((term) => <button key={term} onClick={() => search(term)}>{term}</button>)}<button className="clear" onClick={() => { setRecentSearches([]); localStorage.removeItem('ytgrab_music_searches'); }}>Clear</button></Box>}
       {searching && <Box className="music-search-skeletons" aria-label="Searching music" aria-busy="true"><span /><span /><span /></Box>}
       {!searching && searchUnavailable && <Typography color="text.secondary" variant="body2">Some catalog results are unavailable from YouTube Music right now.</Typography>}
       <>
         {searchFilter === 'all' && !!results.songs.length && <Box className="music-top-result"><Typography variant="h6">Top result</Typography><button onClick={() => playSong(results.songs[0], results.songs)}><img src={results.songs[0].thumbnail} alt="" /><span><strong dir="auto">{results.songs[0].title}</strong><small dir="auto">{results.songs[0].artist}</small></span><PlayArrowRounded /></button></Box>}
-        {!!searchVideos.length && <><Typography variant="h6" fontWeight={700}>{searchFilter === 'podcasts' ? 'Podcasts' : 'Videos'}</Typography><Box className="video-grid">{searchVideos.map((video) => <VideoCard key={video.id} video={video} subscriptions={subscriptions} onFollow={onVideoFollow} onPlay={onVideoPlay} onDownload={onVideoDownload} onChannel={onVideoChannel} onPlaylist={onVideoPlaylist} />)}</Box></>}
         {!!searchSongs.length && <><Typography variant="h6" fontWeight={700}>Songs</Typography><Box className="music-song-list">{searchSongs.map((song, index) => <Box key={song.id} className={searchCursor === index ? 'music-search-cursor' : ''}>{row(song, index, results.songs)}</Box>)}</Box></>}
-        {!!searchArtists.length && <><Typography variant="h6" fontWeight={700}>Artists</Typography><Box className="music-artists">{searchArtists.map((artist) => <button key={artist.id} onClick={() => openArtist(artist.id, artist.name)}><Avatar src={artist.image} /><span dir="auto">{artist.name}</span></button>)}</Box></>}
+        {!!searchArtists.length && <><Typography variant="h6" fontWeight={700}>Artists</Typography><Box className="music-artists">{searchArtists.map((artist) => <button key={artist.id} onClick={() => openArtist(artist.id, artist.name)}><Avatar src={artist.image}>{artist.name?.[0]}</Avatar><span dir="auto">{artist.name}</span></button>)}</Box></>}
         {!!searchAlbums.length && <><Typography variant="h6" fontWeight={700}>Albums</Typography><Box className="music-art-grid">{searchAlbums.map((album) => <button key={album.id} className="music-art-card" onClick={() => openAlbum(album)}>{album.thumbnail ? <img src={album.thumbnail} alt="" /> : <Box className="music-album-placeholder"><LibraryMusicRounded /></Box>}<strong dir="auto">{album.title}</strong><span dir="auto">{album.artist}</span></button>)}</Box></>}
         {!!query.trim() && !!searchPlaylists.length && <><Typography variant="h6" fontWeight={700}>Your playlists</Typography><Box className="music-home-playlists">{searchPlaylists.map((list) => <button key={list.id} onClick={() => setSelectedList(list.id)}>{list.tracks[0]?.thumbnail ? <img src={list.tracks[0].thumbnail} alt="" /> : <LibraryMusicRounded />}<span><strong dir="auto">{list.name}</strong><small>{list.tracks.length} songs</small></span></button>)}</Box></>}
-        {!searching && !searchVideos.length && !searchArtists.length && !searchAlbums.length && !searchSongs.length && (!query.trim() || !searchPlaylists.length) && <Box className="music-empty"><SearchRounded /><Typography>{query.trim() ? 'No results found. Try a different name or spelling.' : 'Search videos, songs, artists, albums, and your playlists.'}</Typography></Box>}
+        {!searching && !searchArtists.length && !searchAlbums.length && !searchSongs.length && (!query.trim() || !searchPlaylists.length) && <Box className="music-empty"><SearchRounded /><Typography>{query.trim() ? 'No results found. Try a different name or spelling.' : 'Search songs, artists, albums, and your playlists.'}</Typography></Box>}
       </>
     </Box>}
 
@@ -405,7 +408,7 @@ export default function MusicSection({ api, active, files = [], subscriptions = 
             <strong dir="auto">{list.name}</strong><small>{list.tracks.length} songs</small>
           </button>)}
         </Box>
-        {!!library.artists.length && <><Typography variant="h6" fontWeight={700}>Following</Typography><Box className="music-artists">{library.artists.map((artist) => <button key={artist.id} onClick={() => openArtist(artist.id, artist.name)}><Avatar src={artist.image} /><span dir="auto">{artist.name}</span></button>)}</Box></>}
+        {!!library.artists.length && <><Typography variant="h6" fontWeight={700}>Following</Typography><Box className="music-artists">{library.artists.map((artist) => <button key={artist.id} onClick={() => openArtist(artist.id, artist.name)}><Avatar src={artist.image}>{artist.name?.[0]}</Avatar><span dir="auto">{artist.name}</span></button>)}</Box></>}
         {!!library.albums.length && <><Typography variant="h6" fontWeight={700}>Saved albums</Typography><Box className="music-art-grid">{library.albums.map((album) => <button key={album.id} className="music-art-card" onClick={() => openAlbum(album)}>{album.thumbnail ? <img src={album.thumbnail} alt="" /> : <Box className="music-album-placeholder"><LibraryMusicRounded /></Box>}<strong dir="auto">{album.title}</strong><span dir="auto">{album.artist}</span></button>)}</Box></>}
       </>}
       {selectedList && <>

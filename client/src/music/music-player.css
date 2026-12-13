@@ -26,7 +26,7 @@ body:has(.music-player) .download-queue { bottom: 180px; }
 .music-player .np-play,.now-playing .np-play { width: 42px; height: 42px; color: #fff; background: #9b4dff; }
 .music-player .np-play:hover,.now-playing .np-play:hover { background: #ad6bff; }
 .music-player-timeline { min-width: 0; display: flex; align-items: center; gap: 10px; }
-.music-player-timeline span { min-width: 28px; color: #c0b7c9; font-size: 11px; }
+.music-player-timeline > span { min-width: 28px; color: #c0b7c9; font-size: 11px; }
 .music-player-timeline .MuiSlider-root { color: #b877ff; }
 .music-player-extra { gap: 1px; }
 

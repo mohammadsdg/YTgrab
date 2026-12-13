@@ -1,5 +1,6 @@
 const { parseLrc, parseVtt } = require('../music-lyrics');
 const { readMusicLibrary, putMusicLibrary } = require('../music-library-store');
+const { artistName, artistMatchScore, artistsFromVideoSearch } = require('../music-search-artists');
 
 module.exports = function registerMusicRoutes({ app, expensiveLimiter, runYtDlp, isValidVideoId, proxiedImageUrl, pickChannelImage, readJsonFile, writeJsonFile, MUSIC_LIBRARY_FILE, axios }) {
 // ---------- music ----------
@@ -37,9 +38,11 @@ function musicSong(entry) {
 function musicArtist(entry) {
   const id = entry?.channel_id || entry?.id;
   if (!/^UC[A-Za-z0-9_-]{20,30}$/.test(id || '')) return null;
+  const name = artistName(entry);
+  if (!name) return null;
   return {
     id,
-    name: String(entry.name || entry.channel || entry.title || entry.uploader || 'Artist').slice(0, 120),
+    name: name.slice(0, 120),
     image: typeof entry.image === 'string' && entry.image.startsWith('/api/')
       ? entry.image : musicArtwork(entry.thumbnails, `/api/channel-avatar/${id}`)
   };
@@ -71,6 +74,28 @@ app.get('/api/music/search', expensiveLimiter, async (req, res) => {
   try {
     if (musicSearchRequests.has(key)) return res.json(await musicSearchRequests.get(key));
     const request = (async () => {
+    if (type === 'artists') {
+      let items = [];
+      let unavailable = false;
+      try {
+        const raw = await runYtDlp(['--flat-playlist', '--dump-single-json', '--no-warnings', `ytsearch12:${query}`], 25000);
+        items = artistsFromVideoSearch(JSON.parse(raw).entries, query);
+      } catch { unavailable = true; }
+      if (!items.some((item) => artistMatchScore(item.name, query) >= 2)) {
+        try {
+          const raw = await runYtDlp(['--flat-playlist', '--playlist-end', '24', '--dump-single-json', '--no-warnings', `https://music.youtube.com/search?q=${encodeURIComponent(query)}#artists`], 25000);
+          items = [...(JSON.parse(raw).entries || []).map(musicArtist).filter(Boolean), ...items];
+          unavailable = false;
+        } catch { unavailable = !items.length; }
+      }
+      items.sort((a, b) => artistMatchScore(b.name, query) - artistMatchScore(a.name, query));
+      const value = { items: [...new Map(items.map((item) => [item.id, item])).values()].slice(0, 8), unavailable: unavailable || !items.length };
+      if (value.items.length) {
+        musicSearchCache.set(key, { value, expires: Date.now() + 5 * 60_000 });
+        if (musicSearchCache.size > 120) musicSearchCache.delete(musicSearchCache.keys().next().value);
+      }
+      return value;
+    }
     const url = `https://music.youtube.com/search?q=${encodeURIComponent(query)}#${type}`;
     let entries;
     let unavailable = false;
@@ -88,7 +113,7 @@ app.get('/api/music/search', expensiveLimiter, async (req, res) => {
       unavailable = false;
     }
     const mapper = type === 'artists' ? musicArtist : type === 'albums' ? musicAlbum : musicSong;
-    const items = entries.map(mapper).filter(Boolean);
+    let items = entries.map(mapper).filter(Boolean);
     if (type === 'songs') {
       const wantsVariant = /\b(live|cover|remix|karaoke|slowed|sped up)\b/i.test(query);
       if (!wantsVariant) items.sort((a, b) =>
