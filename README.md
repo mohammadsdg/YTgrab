@@ -3,16 +3,16 @@
 YTgrab is a self-hosted web application for browsing YouTube videos, listening to music, and managing downloads. It runs an Express server and a React client, with an optional Telegram bot.
 
 <p>
-  <img src="docs/assets/ytgrab-desktop.png" alt="YTgrab Settings and System Health on desktop" width="720">
-  <img src="docs/assets/ytgrab-mobile.png" alt="YTgrab System Health on mobile" width="195">
+  <img src="docs/assets/ytgrab-music-desktop.png" alt="YTgrab music library on desktop" width="720">
+  <img src="docs/assets/ytgrab-player-mobile.png" alt="YTgrab music player on mobile" width="195">
 </p>
 
-The screenshots show a running local instance with an empty library and live system metrics.
+The music library and player on desktop and mobile. The Watch section shares the navigation and keeps its own video playback controls.
 
 ## Features
 
 - Search and watch videos, follow channels, and organize video playlists.
-- Search music, save songs and albums, follow artists, and manage playlists and a playback queue.
+- Search the music catalog, save songs and albums, follow artists, and manage playlists and a playback queue. Selecting a song puts it first in the queue; related tracks fill an otherwise empty queue.
 - View synchronized lyrics when available, with a fallback to YouTube captions.
 - Download media to the server and play compatible saved files directly.
 - Check CPU, memory, storage, and job activity from Settings.
@@ -65,7 +65,7 @@ See [.env.example](.env.example) for the configuration template. Keep `.env` and
 
 `data/` contains libraries, playlists, subscriptions, history, preferences, and the temporary stream cache. `downloads/` contains saved media. Back up both directories before upgrading or moving an installation.
 
-Compatible saved audio is served through an authenticated route. When streaming preparation is needed, `yt-dlp` and FFmpeg produce HLS segments. Temporary stream entries are subject to cache cleanup; permanent downloads are managed separately. The music queue and playback position are stored in the browser and restored without autoplay.
+Compatible saved audio is served through an authenticated route. Music searches use catalog metadata; playback resolves a matching YouTube source and prepares audio with `yt-dlp` and FFmpeg. The next queued track is prepared while the current track plays. Watch videos use video playback only. Temporary stream entries are subject to cache cleanup; permanent downloads are managed separately. The music queue and playback position are stored in the browser and restored without autoplay.
 
 System Health is available in Settings. It reports sampled CPU usage, memory, filesystem capacity, storage estimates, and active jobs. Metrics refresh while the panel is visible; directory scans are cached and bounded. On Linux, memory usage uses `MemAvailable` where available. Host figures and available cgroup limits are shown separately when supported.
 

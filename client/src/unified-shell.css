@@ -60,7 +60,6 @@ body .unified-shell .video-card.video-card:hover { background:transparent !impor
 .unified-shell .video-hover-actions button { min-width:40px; min-height:40px; border:1px solid rgba(255,255,255,.2); border-radius:999px; background:rgba(24,16,42,.83); color:#fff; backdrop-filter:blur(16px); cursor:pointer; }
 .unified-shell .video-hover-actions > button:first-child { display:flex; align-items:center; gap:5px; padding:0 16px; background:#8734e5; font-weight:700; }
 .unified-shell .video-hover-actions svg { font-size:19px; }
-.unified-shell .video-mobile-listen { display:none; }
 body .unified-shell .video-card .video-copy { padding:12px 0 0; }
 .unified-shell .video-card .video-title { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; min-height:2.8em; color:#f5f3ff; font-size:15px; font-weight:700; line-height:1.4; }
 .unified-shell .video-meta-row { display:flex; align-items:center; justify-content:space-between; margin-top:4px; }
@@ -76,20 +75,16 @@ body .unified-shell .video-card .video-copy { padding:12px 0 0; }
 @media (max-width:900px) {
   body .unified-shell .video-card.video-card { display:block; }
   .unified-shell .video-hover-actions { display:none; }
-  .unified-shell .video-mobile-listen { position:absolute; z-index:2; left:12px; bottom:12px; display:grid; place-items:center; width:44px; height:44px; border:1px solid rgba(255,255,255,.24); border-radius:50%; background:rgba(17,10,34,.72); color:#fff; backdrop-filter:blur(16px); }
   .unified-shell .video-card .video-more { opacity:1; }
   .unified-shell .video-card .video-title { font-size:16px; }
 }
-@supports not (backdrop-filter:blur(1px)) { .unified-shell .video-hover-actions button,.unified-shell .video-mobile-listen { background:#271b3d; } }
+@supports not (backdrop-filter:blur(1px)) { .unified-shell .video-hover-actions button { background:#271b3d; } }
 @media (prefers-reduced-motion:reduce) { .unified-shell .video-hover-actions,.unified-shell .video-card .thumb-wrap img { transition:none; } }
 
 body .MuiDialog-paper.unified-video-page { width:min(1540px,calc(100vw - 32px)); max-width:none; height:min(960px,calc(100dvh - 32px)); max-height:calc(100dvh - 32px); margin:16px; border:1px solid rgba(255,255,255,.1); border-radius:24px !important; background:#0b0816 !important; color:#f5f3ff; box-shadow:0 30px 100px rgba(0,0,0,.7); }
 .video-page-shell { display:flex; height:100%; min-height:0; flex-direction:column; overflow:hidden; padding:18px 24px 24px; }
 .video-page-header { flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
 .video-page-header .MuiIconButton-root { color:#f5f3ff; border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.07); }
-.video-mode-switch { display:flex; gap:4px; padding:4px; border-radius:999px; background:rgba(255,255,255,.1); }
-.video-mode-switch button { min-width:90px; min-height:40px; border:0; border-radius:999px; background:transparent; color:#b8b0d6; font:inherit; font-weight:700; cursor:pointer; }
-.video-mode-switch button.active { background:linear-gradient(135deg,#9333ea,#7c3aed); color:#fff; }
 .video-page-grid { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) 270px; gap:28px; overflow:hidden; }
 .video-page-main { min-width:0; min-height:0; overflow-y:auto; }
 .video-page-screen { width:100%; max-height:calc(100% - 150px); overflow:hidden; aspect-ratio:16/9; border-radius:20px; background:linear-gradient(125deg,#aa4baf,#278dd1 70%,#1f1950); }
@@ -218,14 +213,20 @@ body .MuiDialog-paper.unified-video-page { width:100vw; max-width:100vw; height:
 @keyframes music-result-in { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
 @media (prefers-reduced-motion:reduce) { .unified-shell .music-search-view .music-artists,.unified-shell .music-search-view .music-song-list,.unified-shell .music-search-view .music-art-grid { animation:none; } .unified-shell .music-search-filters button,.unified-shell .mobile-dock > button,.unified-shell .music-artists button,.unified-shell .music-art-card,.unified-shell .music-song { transition:none; } }
 
-/* Fixed controls cover the viewport edge; give the last card a clear stopping point. */
+/* Reserve exactly the visible bottom controls so content and rail stay aligned. */
 @media (min-width:901px) {
-  .unified-shell .main-content { margin-bottom:0; padding-bottom:140px; }
-  body .music-player.music-player { background:rgba(25,19,38,.96) !important; }
+  .unified-shell.unified-shell,body:has(.music-player) .unified-shell.unified-shell { padding-bottom:0; }
+  .unified-shell .main-content { min-height:calc(100dvh - 24px); margin-bottom:12px; padding-bottom:36px; }
+  body:has(.music-player) .unified-shell .main-content { min-height:calc(100dvh - 112px); margin-bottom:100px; }
+  body .unified-shell .mobile-dock.mobile-dock { bottom:12px; }
+  body:has(.music-player) .unified-shell .mobile-dock.mobile-dock { bottom:100px; }
+  body .music-player.music-player { left:0; right:0; bottom:0; transform:none; width:100%; min-height:88px; border:0; border-top:1px solid rgba(255,255,255,.13); border-radius:0; background:#191326 !important; box-shadow:0 -8px 28px rgba(0,0,0,.2); backdrop-filter:none; -webkit-backdrop-filter:none; }
 }
 @media (max-width:900px) {
-  .unified-shell.unified-shell { padding-bottom:calc(120px + env(safe-area-inset-bottom)); }
-  body:has(.music-player) .unified-shell.unified-shell { padding-bottom:calc(210px + env(safe-area-inset-bottom)); }
-  body .unified-shell .mobile-dock.mobile-dock { background:rgba(25,19,38,.96) !important; }
-  body .music-player.music-player { background:rgba(25,19,38,.96) !important; }
+  .unified-shell.unified-shell { padding-bottom:calc(70px + env(safe-area-inset-bottom)); }
+  body:has(.music-player) .unified-shell.unified-shell { padding-bottom:calc(138px + env(safe-area-inset-bottom)); }
+  .unified-shell .main-content { box-sizing:border-box; width:calc(100% - 24px); margin-inline:12px; padding-bottom:40px; }
+  body .unified-shell .mobile-dock.mobile-dock { left:0; right:0; bottom:0; width:100%; height:calc(70px + env(safe-area-inset-bottom)); padding:4px 12px calc(4px + env(safe-area-inset-bottom)); border:0; border-top:1px solid rgba(255,255,255,.13); border-radius:0 !important; background:#191326 !important; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
+  body:has(.music-player) .unified-shell .mobile-dock.mobile-dock { border-radius:0 !important; }
+  body .music-player.music-player { left:0; right:0; bottom:calc(70px + env(safe-area-inset-bottom)); transform:none; width:100%; min-height:68px; padding:7px 12px; border:0; border-top:1px solid rgba(255,255,255,.13); border-radius:0; background:#191326 !important; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
 }

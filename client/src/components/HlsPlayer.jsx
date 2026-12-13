@@ -3,13 +3,13 @@ import Plyr from 'plyr';
 import 'plyr/dist/plyr.css';
 import { playedRangeSeconds } from '../media-progress.mjs';
 
-export default function HlsPlayer({ src, onError, onPlayed, onTime, onEnded, resumeAt = 0, audioOnly = false }) {
+export default function HlsPlayer({ src, onError, onPlayed, onTime, onEnded, resumeAt = 0 }) {
   const hostRef = useRef(null);
 
   useEffect(() => {
     const host = hostRef.current;
     if (!host || !src) return undefined;
-    const video = document.createElement(audioOnly ? 'audio' : 'video');
+    const video = document.createElement('video');
     video.className = 'video-player';
     video.controls = true;
     video.playsInline = true;
@@ -111,7 +111,7 @@ export default function HlsPlayer({ src, onError, onPlayed, onTime, onEnded, res
       player.destroy();
       host.replaceChildren();
     };
-  }, [src, audioOnly]);
+  }, [src]);
 
-  return <div ref={hostRef} className={`player-host ${audioOnly ? 'audio-only' : ''}`} />;
+  return <div ref={hostRef} className="player-host" />;
 }

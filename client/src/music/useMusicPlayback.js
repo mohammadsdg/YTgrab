@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { readSavedSession } from './playback-state.mjs';
 import { playedDelta, playedRangeSeconds } from '../media-progress.mjs';
 import { cleanTrack, trackDuration } from './metadata.mjs';
+import { appendRelated, orderedQueue } from './queue-order.mjs';
 
 const SESSION_KEY = 'ytgrab_music_session';
 
@@ -39,6 +40,9 @@ export default function useMusicPlayback({ api, active, onNotice, onPlayed, onTo
   const audioRef = useRef(null);
   const hlsRef = useRef(null);
   const requestRef = useRef(0);
+  const queueFillRequestRef = useRef(0);
+  const prefetchedRef = useRef(new Set());
+  const queueFillTriedRef = useRef(new Set());
 
   useEffect(() => {
     if (!current) { localStorage.removeItem(SESSION_KEY); return; }
@@ -133,11 +137,44 @@ export default function useMusicPlayback({ api, active, onNotice, onPlayed, onTo
   const playSong = (song, source) => {
     if (current?.id === song.id && stream) { requestPlayback((value) => !value); return; }
     if (current?.id === song.id && !stream) { resumePositionRef.current = Number(song.resumePosition) || elapsed; prepare(song); return; }
-    setQueue(source?.length ? source : [song]);
+    setQueue(orderedQueue(song, source));
     playHistoryRef.current = [];
     shuffleSeenRef.current.clear();
     startTrack(song);
   };
+
+  useEffect(() => {
+    if (!current || queue.length !== 1 || queue[0]?.id !== current.id ||
+      current.catalog !== 'deezer' || !String(current.artistId || '').startsWith('dz-artist-') ||
+      queueFillTriedRef.current.has(current.id)) return;
+    queueFillTriedRef.current.add(current.id);
+    const request = ++queueFillRequestRef.current;
+    api(`/api/music/artists/${encodeURIComponent(current.artistId)}`)
+      .then((data) => {
+        if (queueFillRequestRef.current !== request) return;
+        setQueue((items) => appendRelated(items, (data.songs || []).map(cleanTrack), current.id));
+      })
+      .catch(() => { /* Keep the selected song playable when related tracks are unavailable. */ });
+  }, [current?.id, current?.artistId, queue.length]);
+
+  useEffect(() => {
+    if (!current || streamState !== 'ready' || !queue.length || !playing) return;
+    const at = queue.findIndex((item) => item.id === current.id);
+    const next = queue[at + 1];
+    if (!next || prefetchedRef.current.has(next.id)) return;
+    prefetchedRef.current.add(next.id);
+    (async () => {
+      try {
+        let videoId = next.videoId || next.id;
+        if (String(next.id).startsWith('dz-track-') && !next.videoId) {
+          const match = await api(`/api/music/resolve/${next.id}`);
+          videoId = match.videoId;
+          setQueue((items) => items.map((item) => item.id === next.id ? { ...item, videoId } : item));
+        }
+        if (videoId) await api(`/api/stream/${videoId}/prepare?quality=audio`, { method: 'POST' });
+      } catch { prefetchedRef.current.delete(next.id); }
+    })();
+  }, [current?.id, streamState, queue, playing]);
 
   const playCollection = (songs, randomize = false) => {
     if (!songs.length) return;
@@ -226,24 +263,6 @@ export default function useMusicPlayback({ api, active, onNotice, onPlayed, onTo
       updated.splice(insert, 0, song);
       return updated;
     });
-  };
-  const selectVideo = (video) => {
-    if (!video?.id) return;
-    ++requestRef.current;
-    abortRef.current?.abort();
-    audioRef.current?.pause();
-    wantsPlayRef.current = false;
-    setPlaying(false); setStream(''); setStreamState('idle');
-    setQueue((items) => items.some((item) => item.id === video.id) ? items : [...items, video]);
-    setCurrent(cleanTrack(video));
-    const position = Number(video.resumePosition) || 0;
-    resumePositionRef.current = position;
-    setElapsed(position);
-    setDuration(trackDuration(video));
-  };
-  const syncVideoTime = (position, mediaDuration) => {
-    if (Number.isFinite(position)) { resumePositionRef.current = position; setElapsed(position); }
-    if (Number.isFinite(mediaDuration) && mediaDuration > 0) setDuration(mediaDuration);
   };
   const clearUpcoming = () => setQueue((items) => items.slice(0, Math.max(0, items.findIndex((item) => item.id === current?.id)) + 1));
 
@@ -345,6 +364,7 @@ export default function useMusicPlayback({ api, active, onNotice, onPlayed, onTo
 
   const closePlayer = () => {
     ++requestRef.current;
+    ++queueFillRequestRef.current;
     abortRef.current?.abort();
     wantsPlayRef.current = false;
     ++lyricRequestRef.current;
@@ -415,7 +435,7 @@ export default function useMusicPlayback({ api, active, onNotice, onPlayed, onTo
     duration, setDuration, shuffle, repeat, rate, setRate,
     volume, setVolume, muted, setMuted, sleep, lyrics, lyricsLoading, lyricsOffsets,
     setLyricsOffsets, audioRef, prepare, playSong, playCollection, toggleShuffle, cycleRepeat,
-    playQueue, step, moveQueue, removeQueue, addToQueue, selectVideo, syncVideoTime, clearUpcoming, showLyrics, seek, closePlayer,
+    playQueue, step, moveQueue, removeQueue, addToQueue, clearUpcoming, showLyrics, seek, closePlayer,
     setSleepTimer, cancelPreparation
   };
 }
