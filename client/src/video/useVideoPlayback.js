@@ -1,6 +1,7 @@
 import { useDestination } from '../navigation';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../utils';
+import { retryBusyStream } from './retryBusyStream.mjs';
 
 export default function useVideoPlayback(authenticated, onWatched) {
   const [player, play, closePlayer] = useDestination('video');
@@ -41,15 +42,23 @@ export default function useVideoPlayback(authenticated, onWatched) {
     clearTimeout(playerTimeoutRef.current);
     const controller = new AbortController();
     playerAbortRef.current = controller;
-    const deadline = Date.now() + 90_000;
-    playerTimeoutRef.current = setTimeout(() => controller.abort(), 90_000);
+    const busyDeadline = Date.now() + 5 * 60_000;
+    playerTimeoutRef.current = setTimeout(() => controller.abort(), 5 * 60_000);
     setPlayerStatus({ id: video.id, status: 'starting', progress: 0 });
     try {
-      const state = await api(`/api/stream/${video.id}/prepare?quality=${quality}`, { method: 'POST', signal: controller.signal });
+      const state = await retryBusyStream(
+        () => api(`/api/stream/${video.id}/prepare?quality=${quality}`, { method: 'POST', signal: controller.signal }),
+        { signal: controller.signal, deadline: busyDeadline,
+          onWaiting: () => { if (playerRequestRef.current === requestId) setPlayerStatus({ id: video.id, status: 'waiting' }); } }
+      );
       if (playerRequestRef.current !== requestId) return;
       setPlayerStatus({ id: video.id, ...state });
-      if (!['done', 'error'].includes(state.status)) pollStream(video.id, quality, requestId, deadline);
-      else clearTimeout(playerTimeoutRef.current);
+      clearTimeout(playerTimeoutRef.current);
+      if (!['done', 'error'].includes(state.status)) {
+        const deadline = Date.now() + 90_000;
+        playerTimeoutRef.current = setTimeout(() => controller.abort(), 90_000);
+        pollStream(video.id, quality, requestId, deadline);
+      }
     } catch (error) {
       if (playerRequestRef.current !== requestId) return;
       clearTimeout(playerTimeoutRef.current);
