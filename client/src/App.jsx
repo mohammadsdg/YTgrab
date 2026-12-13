@@ -36,7 +36,7 @@ const navItems = [
 
 export default function App({ mode, setMode }) {
   const [auth, setAuth] = useState(null);
-  const [mediaMode, setMediaMode] = useState(() => window.history.state?.mediaMode || (window.location.hash === '#music' ? 'music' : localStorage.getItem('ytgrab_media_mode') || 'watch'));
+  const [mediaMode, setMediaMode] = useState(() => window.location.hash === '#music' ? 'music' : window.history.state?.mediaMode || localStorage.getItem('ytgrab_media_mode') || 'watch');
   const [tab, setTab] = useState(() => {
     const route = navItems.some((item) => `#${item.id}` === window.location.hash) ? window.location.hash.slice(1) : 'home';
     return mediaMode === 'music' && ['home', 'library'].includes(route) ? 'music' : route;
@@ -93,7 +93,7 @@ export default function App({ mode, setMode }) {
   }, []);
 
   const navigateTab = (id, destinations) => {
-    if (id === 'search') { navigateTab('music', { musicView: { view: 'search' } }); return; }
+    if (id === 'search' && mediaMode === 'music') { navigateTab('music', { musicView: { view: 'search' } }); return; }
     if (!navItems.some((item) => item.id === id)) return;
     scrollPositions.current[tab] = window.scrollY;
     setChannelPage(null);
@@ -107,7 +107,7 @@ export default function App({ mode, setMode }) {
   };
   const navigateShared = (id) => {
     if (id === 'downloads') { navigateTab('downloads'); return; }
-    if (id === 'search') { navigateTab('music', { musicView: { view: 'search' } }); return; }
+    if (id === 'search') { mediaMode === 'music' ? navigateTab('music', { musicView: { view: 'search' } }) : navigateTab('search'); return; }
     if (mediaMode === 'music') navigateTab('music', { musicView: { view: id === 'home' ? 'home' : id } });
     else navigateTab(id);
   };

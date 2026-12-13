@@ -66,3 +66,27 @@ body .music-player.music-player { left: 220px; right: 20px; bottom: 16px; width:
 }
 @media (max-height:700px) and (max-width:760px) { .now-playing .np-art { width: min(56vw,25dvh); } .now-playing .np-main { padding-top: 6px; } }
 @media (prefers-reduced-motion:reduce) { .music-player,.now-playing .np-mobile-panel,.now-playing .np-art,.music-player-identity img { transition: none; animation: none; } }
+
+/* Match the reference player proportions when this lazy loaded stylesheet arrives. */
+@media (min-width:901px) {
+  body .music-player.music-player { left:12px; right:12px; bottom:12px; min-height:84px; border-radius:24px; padding:10px 20px; grid-template-columns:minmax(180px,1fr) auto minmax(180px,1.15fr) auto; gap:18px; background:rgba(255,255,255,.07) !important; }
+  body .music-player .music-player-primary { gap:8px; }
+  body .music-player .music-player-primary .np-play { width:52px; height:52px; color:#fff; background:linear-gradient(135deg,#9333ea,#7c3aed); box-shadow:0 0 20px rgba(147,51,234,.45); }
+  body .music-player .music-player-identity img { width:56px; height:56px; flex-basis:56px; border-radius:12px; }
+}
+@media (min-width:901px) and (max-width:1150px) { body .music-player.music-player { grid-template-columns:minmax(150px,1fr) auto minmax(130px,1fr) auto; gap:8px; padding-inline:12px; } }
+@media (max-width:900px) {
+  body .music-player.music-player { bottom:calc(80px + env(safe-area-inset-bottom)); border-bottom:0; border-bottom-left-radius:0; border-bottom-right-radius:0; }
+  .now-playing .np-art { width:min(80vw,38dvh,420px); border-radius:20px; }
+  .now-playing .np-main { align-items:center; }
+  .now-playing .np-art-column { width:100%; }
+  .now-playing .np-mobile-panel { position:relative; inset:auto; display:flex; width:100%; min-height:220px; height:auto; margin:30px 0 0; padding:0; border:1px solid rgba(255,255,255,.13); border-radius:24px; background:rgba(255,255,255,.07); box-shadow:inset 0 1px rgba(255,255,255,.12),0 8px 32px rgba(0,0,0,.35); backdrop-filter:blur(24px) saturate(160%); }
+  .now-playing .np-mobile-panel .np-side { width:100%; min-height:220px; height:auto; border:0; background:transparent; }
+  .now-playing .np-tabs { margin:10px; padding:4px; border:0; border-radius:999px; background:rgba(8,5,20,.62); }
+  .now-playing .np-tabs button { min-height:44px; border-radius:999px; }
+  .now-playing .np-tabs button.active { background:linear-gradient(135deg,#9333ea,#7c3aed); }
+  .now-playing .np-panel { max-height:240px; overflow:auto; }
+  .now-playing .np-track,.now-playing .np-seek,.now-playing .np-controls { width:min(100%,520px); }
+  .now-playing .np-controls .np-play { width:72px; height:72px; border-radius:50%; color:#4c1d95; background:#fff; box-shadow:0 0 32px rgba(168,85,247,.35); }
+  .now-playing .np-controls .np-play:hover { background:#fff; }
+}

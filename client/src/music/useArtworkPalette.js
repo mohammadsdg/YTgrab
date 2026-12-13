@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 const paletteCache = new Map();
-const fallback = ['#553383', '#26205b', '#783771'];
+const fallback = ['#7c3aed', '#c026d3', '#553383'];
 
 function colorFromPixels(data) {
   const buckets = new Map();
