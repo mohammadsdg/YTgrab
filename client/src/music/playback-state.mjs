@@ -1,8 +1,9 @@
 export function readSavedSession(storage) {
   try {
     const data = JSON.parse(storage.getItem('ytgrab_music_session') || '{}');
-    if (!/^[A-Za-z0-9_-]{11}$/.test(data.current?.id) || !Array.isArray(data.queue)) return {};
-    const queue = data.queue.filter((item) => /^[A-Za-z0-9_-]{11}$/.test(item?.id)).slice(0, 500);
+    const validTrackId = (id) => /^[A-Za-z0-9_-]{11}$/.test(id || '') || /^dz-track-\d{1,20}$/.test(id || '');
+    if (!validTrackId(data.current?.id) || !Array.isArray(data.queue)) return {};
+    const queue = data.queue.filter((item) => validTrackId(item?.id)).slice(0, 500);
     if (!queue.some((item) => item.id === data.current.id)) return {};
     return {
       current: data.current, queue,

@@ -52,8 +52,8 @@
 .music-ambient-layer { position: absolute; inset: 0; opacity: 0; transition: opacity 600ms var(--music-ease); }
 .music-ambient-layer.active { opacity: 1; }
 .music-ambient-blob { position: absolute; width: min(52vw,720px); aspect-ratio: 1; border-radius: 50%; opacity: .20; background: radial-gradient(circle,var(--blob-color),transparent 66%); }
-.music-ambient-blob:nth-child(1) { top: -34%; left: 8%; }
-.music-ambient-blob:nth-child(2) { top: -27%; right: -14%; opacity: .13; }
-.music-ambient-blob:nth-child(3) { top: 28%; left: 37%; opacity: .09; }
-@media (max-width:760px) { .music-ambient-blob { width: 110vw; } .music-ambient-blob:nth-child(1) { top: -18%; left: -40%; } .music-ambient-blob:nth-child(2) { top: 7%; right: -65%; } }
+.music-ambient-blob:nth-child(1) { top: 22%; left: -22%; opacity: .11; }
+.music-ambient-blob:nth-child(2) { top: 36%; right: -24%; opacity: .09; }
+.music-ambient-blob:nth-child(3) { top: 60%; left: 30%; opacity: .07; }
+@media (max-width:760px) { .music-ambient-blob { width: 110vw; } .music-ambient-blob:nth-child(1) { top: 28%; left: -55%; } .music-ambient-blob:nth-child(2) { top: 55%; right: -65%; } }
 @media (prefers-reduced-motion:reduce) { .music-ambient-layer { transition: none; } }

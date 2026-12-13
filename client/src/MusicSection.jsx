@@ -182,7 +182,7 @@ export default function MusicSection({ api, active, files = [], onOpenDownloads,
   const loadArtist = async (id, fallbackName) => {
     if (!id) return;
     const request = ++artistRequestRef.current;
-    setArtistPage({ artist: { id, name: fallbackName || 'Artist', image: `/api/channel-avatar/${id}` }, songs: [] });
+    setArtistPage({ artist: { id, name: fallbackName || 'Artist', image: id.startsWith('dz-artist-') ? '' : `/api/channel-avatar/${id}` }, songs: [] });
     setArtistReleases(null);
     setArtistLoading(true);
     try { const data = await api(`/api/music/artists/${encodeURIComponent(id)}`); if (request === artistRequestRef.current) setArtistPage({ ...data, songs: (data.songs || []).map(cleanTrack) }); }
@@ -335,9 +335,18 @@ export default function MusicSection({ api, active, files = [], onOpenDownloads,
   const searchAlbums = searchFilter === 'all' || searchFilter === 'albums' ? results.albums : [];
   const searchPlaylists = searchFilter === 'all' || searchFilter === 'playlists' ? matchingPlaylists : [];
   const recentAudioDownloads = files.filter((file) => file.quality === 'audio' || /\.(m4a|mp3|aac|opus|ogg)$/i.test(file.name)).slice(0, 6);
+  const downloadSong = async (song) => {
+    if (!song?.id) return;
+    if (!song.id.startsWith('dz-track-')) return onDownload(song);
+    try {
+      onNotice('Finding the matching YouTube recording…');
+      const { videoId } = song.videoId ? { videoId: song.videoId } : await api(`/api/music/resolve/${song.id}`);
+      onDownload({ ...song, id: videoId });
+    } catch (error) { onNotice(error.message); }
+  };
   const row = (song, index, source, reorder = false) => <SongRow key={song.id} {...{ song, index, current, playing }}
     liked={library.liked.some((item) => item.id === song.id)} onPlay={(item) => playSong(item, source)}
-    onArtist={openArtist} onLike={toggleLike} onDownload={onDownload}
+    onArtist={openArtist} onLike={toggleLike} onDownload={downloadSong}
     onMenu={(item, anchor) => setMenu({ song: item, anchor })}
     onMove={reorder ? movePlaylistTrack : undefined} count={source.length} />;
 
@@ -368,7 +377,7 @@ export default function MusicSection({ api, active, files = [], onOpenDownloads,
       <Box className="music-search-filters" role="group" aria-label="Filter results">{[['all','All'],['songs','Songs'],['artists','Artists'],['albums','Albums'],['playlists','Playlists']].map(([id,label]) => <button key={id} className={searchFilter === id ? 'active' : ''} aria-pressed={searchFilter === id} onClick={() => setSearchFilter(id)}>{label}</button>)}</Box>
       {!query && !!recentSearches.length && <Box className="music-recent-searches"><Typography variant="subtitle2">Recent searches</Typography>{recentSearches.map((term) => <button key={term} onClick={() => search(term)}>{term}</button>)}<button className="clear" onClick={() => { setRecentSearches([]); localStorage.removeItem('ytgrab_music_searches'); }}>Clear</button></Box>}
       {searching && <Box className="music-search-skeletons" aria-label="Searching music" aria-busy="true"><span /><span /><span /></Box>}
-      {!searching && searchUnavailable && <Typography color="text.secondary" variant="body2">Some catalog results are unavailable from YouTube Music right now.</Typography>}
+      {!searching && searchUnavailable && <Typography color="text.secondary" variant="body2">Some music catalog results are unavailable right now.</Typography>}
       <>
         {searchFilter === 'all' && !!results.songs.length && <Box className="music-top-result"><Typography variant="h6">Top result</Typography><button onClick={() => playSong(results.songs[0], results.songs)}><img src={results.songs[0].thumbnail} alt="" /><span><strong dir="auto">{results.songs[0].title}</strong><small dir="auto">{results.songs[0].artist}</small></span><PlayArrowRounded /></button></Box>}
         {!!searchSongs.length && <><Typography variant="h6" fontWeight={700}>Songs</Typography><Box className="music-song-list">{searchSongs.map((song, index) => <Box key={song.id} className={searchCursor === index ? 'music-search-cursor' : ''}>{row(song, index, results.songs)}</Box>)}</Box></>}
@@ -437,7 +446,7 @@ export default function MusicSection({ api, active, files = [], onOpenDownloads,
       onShuffle={toggleShuffle} onRepeat={cycleRepeat}
       onRate={setRate} onVolume={(value) => { setVolume(value); setMuted(false); }} onMute={() => setMuted((value) => !value)} onSleep={setSleepTimer}
       onLyrics={showLyrics} onLyricsOffset={(value) => current && setLyricsOffsets((old) => ({ ...old, [current.id]: Math.max(-60, Math.min(60, value)) }))}
-      onLike={() => current && toggleLike(current)} onDownload={onDownload} onArtist={onPlayerArtist} onAddPlaylist={() => setPlaylistPickerSong(current)}
+      onLike={() => current && toggleLike(current)} onDownload={downloadSong} onArtist={onPlayerArtist} onAddPlaylist={() => setPlaylistPickerSong(current)}
       onPlayQueue={playQueue} onMoveQueue={moveQueue} onRemoveQueue={removeQueue} onClearUpcoming={clearUpcoming} onClose={closePlayer}
     />, document.body)}
 
@@ -445,7 +454,7 @@ export default function MusicSection({ api, active, files = [], onOpenDownloads,
       <MenuItem onClick={() => { toggleLike(menu.song); setMenu(null); }}>{library.liked.some((item) => item.id === menu?.song.id) ? 'Remove from liked songs' : 'Save to liked songs'}</MenuItem>
       <MenuItem onClick={() => { addToQueue(menu.song, true); setMenu(null); onNotice('Playing next.'); }}>Play next</MenuItem>
       <MenuItem onClick={() => { addToQueue(menu.song); setMenu(null); onNotice('Added to queue.'); }}>Add to queue</MenuItem>
-      <MenuItem onClick={() => { onDownload(menu.song); setMenu(null); }}>Download best audio</MenuItem>
+      <MenuItem onClick={() => { downloadSong(menu.song); setMenu(null); }}>Download best audio</MenuItem>
       {view === 'library' && selectedList && !['liked', 'recent'].includes(selectedList) && <MenuItem onClick={() => removeFromPlaylist(selectedList, menu.song)}>Remove from this playlist</MenuItem>}
       {library.playlists.map((list) => <MenuItem key={list.id} onClick={() => addToPlaylist(list.id, menu.song)}>Add to {list.name}</MenuItem>)}
       <MenuItem onClick={() => { openCreate({ song: menu.song }); setMenu(null); }}>New playlist with this song</MenuItem>

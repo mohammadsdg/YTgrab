@@ -172,7 +172,7 @@ app.get('/api/image', async (req, res) => {
   try {
     const url = new URL(String(req.query.url || ''));
     const host = url.hostname.toLowerCase();
-    const allowed = host === 'yt3.ggpht.com' || host === 'yt3.googleusercontent.com' || host === 'lh3.googleusercontent.com' || host.endsWith('.ytimg.com');
+    const allowed = host === 'yt3.ggpht.com' || host === 'yt3.googleusercontent.com' || host === 'lh3.googleusercontent.com' || host === 'cdn-images.dzcdn.net' || host.endsWith('.ytimg.com');
     if (url.protocol !== 'https:' || !allowed) return res.status(400).send('Invalid image URL.');
     const upstream = await axios.get(url.toString(), { responseType: 'arraybuffer', timeout: 10000, maxRedirects: 0, maxContentLength: 10 * 1024 * 1024 });
     if (!String(upstream.headers['content-type'] || '').startsWith('image/')) return res.status(502).send('Invalid image response.');

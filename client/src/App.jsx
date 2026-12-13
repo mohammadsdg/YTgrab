@@ -439,10 +439,9 @@ export default function App({ mode, setMode }) {
     </Box>
 
     <Paper component="nav" className="mobile-dock" elevation={0}>
-      <Box className="unified-brand">{mediaMode === 'music' ? <span className="music-brand-square"><HeadphonesRounded aria-hidden="true" /></span> : <img src="/ytgrab-mark.png" alt="" />}<strong>{mediaMode === 'music' ? 'Music' : 'YTgrab'}</strong></Box>
-      <Box className="media-switch media-switch-desktop" role="group" aria-label="Media mode"><button className={mediaMode === 'watch' ? 'active' : ''} onClick={() => switchMediaMode('watch')}>Watch</button><button className={mediaMode === 'music' ? 'active' : ''} onClick={() => switchMediaMode('music')}>Music</button></Box>
+      <Box className="unified-brand"><img src="/ytgrab-mark.png" alt="" /><strong>YTgrab</strong></Box>
+      <Box className="media-switch media-switch-desktop" role="group" aria-label="Media mode"><button className={mediaMode === 'watch' ? 'active' : ''} aria-pressed={mediaMode === 'watch'} onClick={() => switchMediaMode('watch')}><VideoLibraryRounded aria-hidden="true" />Watch</button><button className={mediaMode === 'music' ? 'active' : ''} aria-pressed={mediaMode === 'music'} onClick={() => switchMediaMode('music')}><HeadphonesRounded aria-hidden="true" />Music</button></Box>
       {navItems.filter((item) => ['home','search','library','downloads'].includes(item.id)).map(({ id, label, short, icon: Icon }) => { const selectedView = tab === 'music' ? musicDestination?.view === 'search' ? 'search' : musicDestination?.view === 'library' ? 'library' : 'home' : tab; const selected = !channelPage && selectedView === id; return <button key={id} aria-label={label} className={selected ? 'active' : ''} onClick={() => navigateShared(id)} aria-current={selected ? 'page' : undefined}><Icon /><span className="nav-label-full">{label}</span><span className="nav-label-short">{short || label}</span></button>; })}
-      {mediaMode === 'music' && <button className="unified-mode-link" onClick={() => switchMediaMode('watch')} aria-label="Switch to Watch"><VideoLibraryRounded /><span className="nav-label-full">Switch to Watch</span></button>}
       <button className="unified-settings" aria-label="Settings" onClick={() => navigateTab('settings')}><SettingsRounded /><span className="nav-label-full">Settings</span></button>
     </Paper>
 

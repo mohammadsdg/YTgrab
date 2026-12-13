@@ -1,6 +1,7 @@
 const { parseLrc, parseVtt } = require('../music-lyrics');
 const { readMusicLibrary, putMusicLibrary } = require('../music-library-store');
 const { artistName, artistMatchScore, artistsFromVideoSearch } = require('../music-search-artists');
+const deezer = require('../music-deezer');
 
 module.exports = function registerMusicRoutes({ app, expensiveLimiter, runYtDlp, isValidVideoId, proxiedImageUrl, pickChannelImage, readJsonFile, writeJsonFile, MUSIC_LIBRARY_FILE, axios }) {
 // ---------- music ----------
@@ -9,6 +10,15 @@ const musicSearchCache = new Map();
 const musicSearchRequests = new Map();
 const artistCache = new Map();
 const lyricsCache = new Map();
+const resolvedTracks = new Map();
+
+async function deezerGet(path, params = {}) {
+  const response = await axios.get(`https://api.deezer.com/${path}`, {
+    params, timeout: 7000, maxRedirects: 0, maxContentLength: 1024 * 1024
+  });
+  if (!response.data || response.data.error) throw new Error('Deezer catalog unavailable.');
+  return response.data;
+}
 
 function musicArtwork(thumbnails, fallback = '') {
   const image = Array.isArray(thumbnails)
@@ -18,9 +28,9 @@ function musicArtwork(thumbnails, fallback = '') {
 }
 
 function musicSong(entry) {
-  if (!isValidVideoId(entry?.id)) return null;
+  if (!isValidVideoId(entry?.id) && !deezer.parseDeezerId(entry?.id, 'track')) return null;
   const candidateArtistId = entry.artistId || entry.channel_id || '';
-  const artistId = /^UC[A-Za-z0-9_-]{20,30}$/.test(candidateArtistId) ? candidateArtistId : '';
+  const artistId = /^UC[A-Za-z0-9_-]{20,30}$/.test(candidateArtistId) || deezer.parseDeezerId(candidateArtistId, 'artist') ? candidateArtistId : '';
   return {
     id: entry.id,
     title: String(entry.title || 'Untitled song').slice(0, 200),
@@ -31,12 +41,14 @@ function musicSong(entry) {
       ? Number(entry.year || entry.release_year) : null,
     duration: Number.isFinite(entry.duration) ? entry.duration : null,
     thumbnail: typeof entry.thumbnail === 'string' && entry.thumbnail.startsWith('/api/')
-      ? entry.thumbnail : musicArtwork(entry.thumbnails, `/api/thumbnail/${entry.id}`)
+      ? entry.thumbnail : musicArtwork(entry.thumbnails, isValidVideoId(entry.id) ? `/api/thumbnail/${entry.id}` : ''),
+    ...(deezer.parseDeezerId(entry.id, 'track') ? { catalog: 'deezer', catalogUrl: `https://www.deezer.com/track/${deezer.parseDeezerId(entry.id, 'track')}`, albumId: deezer.parseDeezerId(entry.albumId, 'album') ? entry.albumId : '', isrc: String(entry.isrc || '').slice(0, 20), videoId: isValidVideoId(entry.videoId) ? entry.videoId : undefined } : {})
   };
 }
 
 function musicArtist(entry) {
   const id = entry?.channel_id || entry?.id;
+  if (deezer.parseDeezerId(id, 'artist')) return { id, name: String(entry.name || '').slice(0, 120), image: String(entry.image || '').startsWith('/api/image?') ? entry.image : '', catalog: 'deezer' };
   if (!/^UC[A-Za-z0-9_-]{20,30}$/.test(id || '')) return null;
   const name = artistName(entry);
   if (!name) return null;
@@ -50,6 +62,7 @@ function musicArtist(entry) {
 
 function musicAlbum(entry) {
   let id = entry?.id;
+  if (deezer.parseDeezerId(id, 'album')) return { id, title: String(entry.title || '').slice(0, 200), artist: String(entry.artist || '').slice(0, 120), thumbnail: String(entry.thumbnail || '').startsWith('/api/image?') ? entry.thumbnail : '', year: Number(entry.year) || null, catalog: 'deezer' };
   if (!/^[A-Za-z0-9_-]{15,100}$/.test(id || '')) {
     try { id = new URL(entry?.url).searchParams.get('list'); } catch { id = ''; }
   }
@@ -74,6 +87,18 @@ app.get('/api/music/search', expensiveLimiter, async (req, res) => {
   try {
     if (musicSearchRequests.has(key)) return res.json(await musicSearchRequests.get(key));
     const request = (async () => {
+    try {
+      const path = type === 'songs' ? 'search' : `search/${type === 'artists' ? 'artist' : 'album'}`;
+      const data = await deezerGet(path, { q: query, limit: 24 });
+      const mapper = type === 'songs' ? deezer.track : type === 'artists' ? deezer.artist : deezer.album;
+      const items = (Array.isArray(data.data) ? data.data : []).map((item) => mapper(item, proxiedImageUrl)).filter(Boolean);
+      if (items.length) {
+        const value = { items, unavailable: false, provider: 'deezer' };
+        musicSearchCache.set(key, { value, expires: Date.now() + 5 * 60_000 });
+        if (musicSearchCache.size > 120) musicSearchCache.delete(musicSearchCache.keys().next().value);
+        return value;
+      }
+    } catch { /* keep YouTube search available when Deezer is unavailable */ }
     if (type === 'artists') {
       let items = [];
       let unavailable = false;
@@ -133,6 +158,13 @@ app.get('/api/music/search', expensiveLimiter, async (req, res) => {
 
 app.get('/api/music/albums/:id', expensiveLimiter, async (req, res) => {
   const id = req.params.id;
+  const deezerId = deezer.parseDeezerId(id, 'album');
+  if (deezerId) {
+    try {
+      const data = await deezerGet(`album/${deezerId}`);
+      return res.json({ album: deezer.album(data, proxiedImageUrl), songs: (data.tracks?.data || []).map((item) => deezer.track({ ...item, album: data }, proxiedImageUrl)).filter(Boolean) });
+    } catch { return res.status(502).json({ error: 'Could not load this album. Try again.' }); }
+  }
   if (!/^[A-Za-z0-9_-]{15,100}$/.test(id)) return res.status(400).json({ error: 'Invalid album ID.' });
   try {
     const raw = await runYtDlp([
@@ -152,6 +184,13 @@ app.get('/api/music/albums/:id', expensiveLimiter, async (req, res) => {
 
 app.get('/api/music/artists/:id', expensiveLimiter, async (req, res) => {
   const id = req.params.id;
+  const deezerId = deezer.parseDeezerId(id, 'artist');
+  if (deezerId) {
+    try {
+      const [artistData, top] = await Promise.all([deezerGet(`artist/${deezerId}`), deezerGet(`artist/${deezerId}/top`, { limit: 30 })]);
+      return res.json({ artist: { ...deezer.artist(artistData, proxiedImageUrl), followers: Number(artistData.nb_fan) || null }, songs: (top.data || []).map((item) => deezer.track(item, proxiedImageUrl)).filter(Boolean) });
+    } catch { return res.status(502).json({ error: 'Could not load this artist. Try again.' }); }
+  }
   if (!/^UC[A-Za-z0-9_-]{20,30}$/.test(id)) return res.status(400).json({ error: 'Invalid artist ID.' });
   const cached = artistCache.get(id);
   if (cached?.expires > Date.now()) return res.json(cached.value);
@@ -185,6 +224,13 @@ app.get('/api/music/artists/:id', expensiveLimiter, async (req, res) => {
 
 app.get('/api/music/artists/:id/releases', expensiveLimiter, async (req, res) => {
   const id = req.params.id;
+  const deezerId = deezer.parseDeezerId(id, 'artist');
+  if (deezerId) {
+    try {
+      const data = await deezerGet(`artist/${deezerId}/albums`, { limit: 30 });
+      return res.json({ albums: (data.data || []).map((item) => deezer.album({ ...item, artist: { name: item.artist?.name || '' } }, proxiedImageUrl)).filter(Boolean), singles: [], available: true });
+    } catch { return res.json({ albums: [], singles: [], available: false }); }
+  }
   if (!/^UC[A-Za-z0-9_-]{20,30}$/.test(id)) return res.status(400).json({ error: 'Invalid artist ID.' });
   const key = `${id}:releases`;
   const cached = artistCache.get(key);
@@ -200,6 +246,27 @@ app.get('/api/music/artists/:id/releases', expensiveLimiter, async (req, res) =>
     available: attempts.some((item) => item.status === 'fulfilled') };
   if (value.available) artistCache.set(key, { value, expires: Date.now() + 30 * 60_000 });
   res.json(value);
+});
+
+app.get('/api/music/resolve/:id', expensiveLimiter, async (req, res) => {
+  const deezerId = deezer.parseDeezerId(req.params.id, 'track');
+  if (!deezerId) return res.status(400).json({ error: 'Invalid catalog track.' });
+  const cached = resolvedTracks.get(deezerId);
+  if (cached?.expires > Date.now()) return res.json({ videoId: cached.videoId });
+  try {
+    const data = await deezerGet(`track/${deezerId}`);
+    const target = deezer.track(data, proxiedImageUrl);
+    if (!target) throw new Error('Track missing from catalog.');
+    const searchTerm = `${target.artist} ${target.title} audio`;
+    const raw = await runYtDlp(['--flat-playlist', '--dump-single-json', '--no-warnings', `ytsearch12:${searchTerm}`], 30000);
+    const candidates = (JSON.parse(raw).entries || []).map(musicSong).filter(Boolean);
+    const ranked = candidates.map((item) => ({ item, score: deezer.matchScore(target, item) })).sort((a, b) => b.score - a.score);
+    if (!ranked.length || ranked[0].score < 55) return res.status(404).json({ error: 'Could not find a matching YouTube recording for this song.' });
+    const videoId = ranked[0].item.id;
+    resolvedTracks.set(deezerId, { videoId, expires: Date.now() + 24 * 60 * 60_000 });
+    if (resolvedTracks.size > 500) resolvedTracks.delete(resolvedTracks.keys().next().value);
+    res.json({ videoId });
+  } catch { res.status(502).json({ error: 'Could not match this song to YouTube right now. Try again.' }); }
 });
 
 app.get('/api/music/library', (req, res) => {

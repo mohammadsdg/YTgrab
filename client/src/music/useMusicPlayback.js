@@ -77,13 +77,21 @@ export default function useMusicPlayback({ api, active, onNotice, onPlayed, onTo
     wantsPlayRef.current = autoplay;
     setStream(''); setPlaying(false); setStreamState('preparing');
     try {
+      let videoId = song.videoId || song.id;
+      if (String(song.id).startsWith('dz-track-') && !song.videoId) {
+        const match = await api(`/api/music/resolve/${song.id}`, { signal: controller.signal });
+        if (requestRef.current !== request) return;
+        videoId = match.videoId;
+        setCurrent((item) => item?.id === song.id ? { ...item, videoId } : item);
+        setQueue((items) => items.map((item) => item.id === song.id ? { ...item, videoId } : item));
+      }
       const deadline = Date.now() + 90_000;
-      let state = await api(`/api/stream/${song.id}/prepare?quality=audio`, { method: 'POST', signal: controller.signal });
+      let state = await api(`/api/stream/${videoId}/prepare?quality=audio`, { method: 'POST', signal: controller.signal });
       while (!['done', 'error'].includes(state.status)) {
         if (Date.now() >= deadline) throw new Error('Audio is taking too long. Try again.');
         await new Promise((resolve) => setTimeout(resolve, 1000));
         if (requestRef.current !== request) return;
-        state = await api(`/api/stream/${song.id}/status?quality=audio`, { signal: controller.signal });
+        state = await api(`/api/stream/${videoId}/status?quality=audio`, { signal: controller.signal });
       }
       if (requestRef.current !== request) return;
       if (state.status === 'error') throw new Error('This song could not be prepared. Try again.');
@@ -319,7 +327,9 @@ export default function useMusicPlayback({ api, active, onNotice, onPlayed, onTo
     setLyrics(null); setLyricsLoading(true);
     try {
       const params = new URLSearchParams({ title: current.title, artist: current.artist, duration: String(current.duration || '') });
-      const data = await api(`/api/music/lyrics/${current.id}?${params}`);
+      const lyricId = current.videoId || current.id;
+      if (String(lyricId).startsWith('dz-track-')) throw new Error('Wait for this song to finish loading, then try lyrics again.');
+      const data = await api(`/api/music/lyrics/${lyricId}?${params}`);
       if (request !== lyricRequestRef.current) return;
       lyricsCache.current.set(current.id, data);
       setLyrics(data);

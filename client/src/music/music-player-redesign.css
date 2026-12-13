@@ -103,3 +103,4 @@ body .music-player.music-player { left: 220px; right: 20px; bottom: 16px; width:
 @media (min-width:901px) and (max-width:1150px) { body .music-player.music-player { grid-template-columns:minmax(150px,1fr) auto minmax(130px,1fr) auto 32px; } }
 @media (max-width:900px) { body .music-player.music-player { grid-template-columns:minmax(0,1fr) auto 44px; } .music-player .music-player-close.MuiIconButton-root { width:44px; height:44px; } }
 @media (prefers-reduced-motion:reduce) { .music-player .music-player-close.MuiIconButton-root { transition:none; } }
+body .music-player.music-player { background:rgba(25,19,38,.96) !important; }
