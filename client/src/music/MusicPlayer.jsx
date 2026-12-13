@@ -124,6 +124,12 @@ export default function MusicPlayer({ current, artworkGlow, queue, audioRef, str
           <Box className="music-player-volume"><IconButton onClick={onMute} aria-label={muted ? 'Unmute' : 'Mute'}>{muted ? <VolumeOffRounded /> : <VolumeUpRounded />}</IconButton><Slider min={0} max={1} step={0.01} value={muted ? 0 : volume} onChange={(_event, value) => onVolume(Number(value))} aria-label="Volume" /></Box>
           <Tooltip title="More controls"><IconButton onClick={(event) => setMoreAnchor(event.currentTarget)} aria-label="More music controls"><MoreHorizRounded /></IconButton></Tooltip>
         </Box>
+        <Tooltip title="Stop music and close player"><IconButton className="music-player-close" onClick={() => {
+          if (expanded) showSheet(null, true);
+          if (sidePanel) showSide(null, true);
+          setMoreAnchor(null);
+          onClose();
+        }} aria-label="Stop music and close player"><CloseRounded fontSize="small" /></IconButton></Tooltip>
       </Box>
 
       {sidePanel && <aside className="music-side-panel" aria-label="Music panel"><div className="music-side-title"><strong>{sidePanel === 'queue' ? 'Up next' : sidePanel === 'lyrics' ? 'Lyrics' : 'Track details'}</strong><IconButton className="return-control" aria-label="Close music panel" onClick={backSide}><CloseRounded /></IconButton></div>            <Box className="np-side"><Box className="np-tabs" role="tablist" aria-label="Now playing panels">{[['lyrics', 'Lyrics', LyricsRounded], ['queue', 'Up next', PlaylistPlayRounded], ['details', 'Details', GraphicEqRounded]].map(([id, label, Icon]) => <button key={id} role="tab" aria-selected={sidePanel === id} className={sidePanel === id ? 'active' : ''} onClick={() => showSide(id, true)}><Icon fontSize="small" />{label}</button>)}</Box>
